@@ -44,6 +44,7 @@ import {
 	ClickableLegend,
 	ClickableTicks,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 	UnifiedBarTooltipBody,
@@ -82,6 +83,7 @@ function pointerEventsForMark(hidden: boolean, editorShapesActive: unknown): 'no
 }
 
 const DivergingBarHorizontal = () => {
+	const patternScope = useSeriesPatternScope();
 	const {
 		data,
 		config,
@@ -353,7 +355,11 @@ const DivergingBarHorizontal = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridColumns {...dependentGridProps} />
 						{independentAxis.active && (
@@ -486,6 +492,7 @@ const DivergingBarHorizontal = () => {
 													const category: string = bar.key;
 													const barData = bar.bar.data;
 													const barValue: number = barData[category as keyof typeof barData];
+													const hasValue = Number.isFinite(barValue);
 													const customLabelText = getCustomLabelText(barData, category);
 													const customLabel =
 														customLabelText || getCustomLabel(barData, category);
@@ -518,7 +525,7 @@ const DivergingBarHorizontal = () => {
 														customShapeStyles,
 														barConfig
 													);
-													const shapeFill = resolvePatternFill(paint, category);
+													const shapeFill = resolvePatternFill(paint, category, patternScope);
 													const labelContrastFill = barFillForLabelContrast(
 														shapeFill,
 														defaultColor
@@ -655,7 +662,7 @@ const DivergingBarHorizontal = () => {
 																	});
 																}}
 															/>
-															{barValue &&
+															{hasValue &&
 																labels.active &&
 																labelCutoff < Math.abs(barValue) &&
 																!seriesHidden && (
@@ -876,6 +883,7 @@ const DivergingBarHorizontal = () => {
 													const category: string = bar.key;
 													const barData: FlatData = bar.bar.data;
 													const barValue: number = barData[category as keyof typeof barData];
+													const hasValue = Number.isFinite(barValue);
 													const customLabelText = getCustomLabelText(barData, category);
 													const customLabel =
 														customLabelText || getCustomLabel(barData, category);
@@ -908,7 +916,7 @@ const DivergingBarHorizontal = () => {
 														customShapeStyles,
 														barConfig
 													);
-													const shapeFill = resolvePatternFill(paint, category);
+													const shapeFill = resolvePatternFill(paint, category, patternScope);
 													const labelContrastFill = barFillForLabelContrast(
 														shapeFill,
 														defaultColor
@@ -1016,7 +1024,7 @@ const DivergingBarHorizontal = () => {
 																	});
 																}}
 															/>
-															{barValue && labels.active && !seriesHidden && (
+															{hasValue && labels.active && !seriesHidden && (
 																<AnimatedBarLabel
 																	key={`barstack-horizontal-neutral-label-${barStack.index}-${bar.index}`}
 																	x={labelPosition.x}

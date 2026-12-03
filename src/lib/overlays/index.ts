@@ -14,4 +14,4 @@ export { AlignmentGuides } from './AlignmentGuides';
 export { DrawingsLayer } from './DrawingsLayer';
 export { ClickableTicks } from './ClickableTicks';
 export { ClickableLegend } from './ClickableLegend';
-export { SeriesPatternDefs } from './SeriesPatternDefs';
+export { SeriesPatternDefs, useSeriesPatternScope } from './SeriesPatternDefs';

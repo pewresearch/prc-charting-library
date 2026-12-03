@@ -33,6 +33,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { DraggableLabel } from '../../labels';
 
@@ -66,6 +67,7 @@ const MapFeature = styled.path`
 	}
 `;
 const AlbersUSACounties = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -141,6 +143,7 @@ const AlbersUSACounties = () => {
 	}, [mergedData, category]);
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -233,6 +236,7 @@ const AlbersUSACounties = () => {
 				style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) =>
 						seriesStyles?.[name]?.fill ??
@@ -464,6 +468,7 @@ const AlbersUSACounties = () => {
 											bubbleRadiusScale={bubbleRadiusScale}
 											fill={colors[0]}
 											groups={bubbleGroups}
+											patternScope={patternScope}
 											seriesStyles={seriesStyles}
 											bubbleConfig={map.bubble}
 											svgRef={svgRef}

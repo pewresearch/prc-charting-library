@@ -46,6 +46,7 @@ import {
 	ClickableTicks,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	divergingRowTooltipGroups,
 } from '../overlays';
 import { AnimatedBar, AnimatedBarLabel, TransitionProvider } from '../animation';
@@ -83,6 +84,7 @@ function pointerEventsForMark(hidden: boolean, editorShapesActive: unknown): 'no
 }
 
 const DivergingBarVertical = () => {
+	const patternScope = useSeriesPatternScope();
 	const {
 		data,
 		config,
@@ -345,7 +347,11 @@ const DivergingBarVertical = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridRows {...dependentGridProps} />
 
@@ -485,7 +491,7 @@ const DivergingBarVertical = () => {
 														customShapeStyles,
 														barConfig
 													);
-													const shapeFill = resolvePatternFill(paint, category);
+													const shapeFill = resolvePatternFill(paint, category, patternScope);
 													const labelContrastFill = barFillForLabelContrast(
 														shapeFill,
 														defaultColor
@@ -619,7 +625,7 @@ const DivergingBarVertical = () => {
 																	});
 																}}
 															/>
-															{barValue &&
+															{Number.isFinite(barValue) &&
 																labels.active &&
 																labelCutoff < Math.abs(barValue) &&
 																!seriesHidden && (

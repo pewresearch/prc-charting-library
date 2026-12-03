@@ -43,6 +43,7 @@ import {
 	ClickableTicks,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	ZeroBaseline,
 } from '../overlays';
 import { AnimatedBar, AnimatedBarLabel, TransitionProvider } from '../animation';
@@ -59,6 +60,7 @@ import { ascending, descending } from 'd3-array';
 import { LegendOrdinal } from '@visx/legend';
 
 const BarVertical = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -280,7 +282,11 @@ const BarVertical = () => {
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 					{...ariaProps}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridRows {...dependentGridProps} />
 
@@ -379,7 +385,11 @@ const BarVertical = () => {
 																customShapeStyles,
 																barConfig
 															);
-															const shapeFill = resolvePatternFill(paint, bar.key);
+															const shapeFill = resolvePatternFill(
+																paint,
+																bar.key,
+																patternScope
+															);
 															const labelContrastFill = barFillForLabelContrast(
 																shapeFill,
 																defaultColor
@@ -493,7 +503,7 @@ const BarVertical = () => {
 																			});
 																		}}
 																	/>
-																	{bar.value && labels.active && (
+																	{Number.isFinite(bar.value) && labels.active && (
 																		<AnimatedBarLabel
 																			key={`bar-group-label-${groupIndex}-${barGroup.index}-${barGroup.x0}`}
 																			{...positionBarLabel(

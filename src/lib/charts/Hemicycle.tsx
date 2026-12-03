@@ -33,6 +33,7 @@ import {
 	ClickableLegend,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -55,6 +56,7 @@ function resolveHemicycleConfig(hemicycleConfig: BaseConfig['hemicycle'] | undef
 }
 
 const Hemicycle = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -227,7 +229,7 @@ const Hemicycle = () => {
 			seriesStyles?.[categoryKey]
 		);
 		return {
-			fill: resolvePatternFill(paint, categoryKey),
+			fill: resolvePatternFill(paint, categoryKey, patternScope),
 			stroke: paint.stroke,
 			strokeWidth: paint.strokeWidth,
 			opacity: (paint.opacity ?? 1) * siblingOpacity(categoryKey),
@@ -310,7 +312,11 @@ const Hemicycle = () => {
 				}}
 			>
 				<defs>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(key) => colorScale(key)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(key) => colorScale(key)}
+					/>
 				</defs>
 				<Group top={centerY} left={centerX} role="presentation" className="cb__hemicycle-seats">
 					{seats.map((seat) => {

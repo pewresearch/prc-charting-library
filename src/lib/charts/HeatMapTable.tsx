@@ -32,6 +32,7 @@ import {
 	ClickableTicks,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -43,6 +44,7 @@ import { scaleBand } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
 
 const HeatMapTable = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -153,6 +155,7 @@ const HeatMapTable = () => {
 	const valueScale = useMemo(
 		() =>
 			createValueColorScale({
+				patternScope,
 				mode: dataRender.mapScale,
 				domain: dataRender.mapScaleDomain,
 				colors: colors?.length ? colors : ['#E8F4FA', '#001E33'],
@@ -161,7 +164,7 @@ const HeatMapTable = () => {
 				legend,
 				legendOrder: legend.categories,
 			}),
-		[dataRender.mapScale, dataRender.mapScaleDomain, colors, emptyFill, seriesStyles, legend]
+		[dataRender.mapScale, dataRender.mapScaleDomain, colors, emptyFill, seriesStyles, legend, patternScope]
 	);
 
 	const onTickClick = wpEditorFunctions?.tickLabels?.onClick;
@@ -364,6 +367,7 @@ const HeatMapTable = () => {
 				}}
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) => seriesStyles?.[name]?.fill ?? valueScale.keyFill(name)}
 				/>

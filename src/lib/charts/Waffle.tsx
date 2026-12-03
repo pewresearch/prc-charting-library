@@ -1,7 +1,17 @@
 /* eslint-disable max-lines-per-function */
 import { CSSProperties, MouseEvent, RefObject, useContext, useMemo, useRef, useState } from 'react';
 
-import type { BaseConfig, FlatData, SeriesMaskView, ShapePaint, Size, TableData, WaffleCell, WaffleCellShape, WaffleLayout } from '@prc/charting-utilities';
+import type {
+	BaseConfig,
+	FlatData,
+	SeriesMaskView,
+	ShapePaint,
+	Size,
+	TableData,
+	WaffleCell,
+	WaffleCellShape,
+	WaffleLayout,
+} from '@prc/charting-utilities';
 import {
 	DataContext,
 	computeWaffleCells,
@@ -28,6 +38,7 @@ import {
 	ClickableLegend,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -80,6 +91,8 @@ type WaffleMarksProps = {
 	onCellMouseMove?: (event: MouseEvent<Element>, dataPoint: FlatData, category: string) => void;
 	onCellMouseLeave?: () => void;
 	siblingMarkOpacity?: (categoryKey: string) => number;
+	/** Per-chart pattern id suffix, matching the chart's `SeriesPatternDefs`. */
+	patternScope?: string;
 };
 
 export const WaffleMarks = ({
@@ -99,6 +112,7 @@ export const WaffleMarks = ({
 	onCellMouseMove,
 	onCellMouseLeave,
 	siblingMarkOpacity,
+	patternScope,
 }: WaffleMarksProps) => {
 	const { cellSize, position } = layout;
 	const half = cellSize / 2;
@@ -133,7 +147,7 @@ export const WaffleMarks = ({
 				const sharedHandlers = {
 					className: cellShape === 'circle' ? 'visx-circle' : 'visx-bar',
 					style: editorPointerStyle,
-					fill: isFilled ? resolvePatternFill(paint, rowKey) : paint.fill,
+					fill: isFilled ? resolvePatternFill(paint, rowKey, patternScope) : paint.fill,
 					stroke: paint.stroke,
 					strokeWidth: paint.strokeWidth,
 					opacity,
@@ -178,8 +192,8 @@ export const WaffleMarks = ({
 	);
 };
 
-
 const Waffle = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -362,7 +376,11 @@ const Waffle = () => {
 				}}
 			>
 				<defs>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(key) => colorScale(key)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(key) => colorScale(key)}
+					/>
 				</defs>
 				<Group top={gridTop} left={gridLeft} role="presentation">
 					<WaffleMarks
@@ -382,6 +400,7 @@ const Waffle = () => {
 						onCellMouseMove={showCategoryTooltip}
 						onCellMouseLeave={scheduleHideTooltip}
 						siblingMarkOpacity={siblingMarkOpacity}
+						patternScope={patternScope}
 					/>
 				</Group>
 				{annotationsVisible && (

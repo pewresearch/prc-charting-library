@@ -61,6 +61,7 @@ import type { Interpolation, SpringValue } from '@react-spring/web';
 
 import useAnimationConfig from './useAnimationConfig';
 import useTransitionTiming from './useTransitionTiming';
+import usePaintServerFill from './usePaintServerFill';
 
 /** A position channel that may be a plain number or a react-spring value. */
 type MaybeAnimated = number | SpringValue<number> | Interpolation<number, number>;
@@ -120,6 +121,7 @@ const AnimatedCircle = forwardRef<SVGCircleElement, AnimatedCircleProps>(
 		const entranceDurationRef = useRef(entranceDuration);
 
 		const { easing, immediate } = phaseTiming;
+		const { springFill, snaps: fillSnaps } = usePaintServerFill(fill);
 
 		// When the host drives the position (line/area markers, slice 3f), `cx`/
 		// `cy` arrive as react-spring values — the marker is glued to its host
@@ -167,16 +169,16 @@ const AnimatedCircle = forwardRef<SVGCircleElement, AnimatedCircleProps>(
 		// to 0; everything else starts at its target.
 		const initialFromRef = useRef(
 			isFade
-				? { cx: numericCx, cy: numericCy, r, fill, opacity: 0, fillOpacity }
-				: { cx: numericCx, cy: numericCy, r: 0, fill, opacity, fillOpacity }
+				? { cx: numericCx, cy: numericCy, r, fill: springFill, opacity: 0, fillOpacity }
+				: { cx: numericCx, cy: numericCy, r: 0, fill: springFill, opacity, fillOpacity }
 		);
 
 		const springs = useSpring({
-			to: { cx: numericCx, cy: numericCy, r, fill, opacity, fillOpacity },
+			to: { cx: numericCx, cy: numericCy, r, fill: springFill, opacity, fillOpacity },
 			from: initialFromRef.current,
 			config: { duration: effectiveDuration, easing },
 			delay: effectiveDelay,
-			immediate,
+			immediate: (key: string) => immediate || (fillSnaps && key === 'fill'),
 			onRest: () => {
 				// Entrance finished — release the latch so subsequent data
 				// changes use the `update` section timing, not the held
@@ -202,7 +204,7 @@ const AnimatedCircle = forwardRef<SVGCircleElement, AnimatedCircleProps>(
 				cx={positionControlled ? cx : animatedCx}
 				cy={positionControlled ? cy : animatedCy}
 				r={useDirectPaint ? r : springs.r}
-				fill={useDirectPaint ? fill : springs.fill}
+				fill={useDirectPaint || fillSnaps ? fill : springs.fill}
 				opacity={useDirectPaint ? opacity : springs.opacity}
 				fillOpacity={useDirectPaint ? (fillOpacity ?? 1) : springs.fillOpacity}
 			/>

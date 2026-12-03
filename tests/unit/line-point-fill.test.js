@@ -64,6 +64,6 @@ describe('line series point fill', () => {
 	test('a series white node fill overrides inherited series color', () => {
 		const markup = renderLine({ Dems: { pointFill: 'white' } });
 
-		expect(markup).toContain('fill="#ffffff"');
+		expect(markup).toContain('fill="light-dark(#ffffff, #1a1a1a)"');
 	});
 });

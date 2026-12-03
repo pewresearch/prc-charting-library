@@ -43,6 +43,7 @@ import {
 	ClickableTicks,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledTooltip,
 	StyledLegend,
 } from '../overlays';
@@ -59,6 +60,7 @@ import { ascending, descending } from 'd3-array';
 import { LegendOrdinal } from '@visx/legend';
 
 const ExplodedBar = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -256,7 +258,11 @@ const ExplodedBar = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					{visibleCategories.map((category: string, categoryIndex: number) => {
 						return (
 							<Group
@@ -358,7 +364,11 @@ const ExplodedBar = () => {
 																customShapeStyles,
 																barConfig
 															);
-															const shapeFill = resolvePatternFill(paint, barCategory);
+															const shapeFill = resolvePatternFill(
+																paint,
+																barCategory,
+																patternScope
+															);
 															const labelContrastFill = barFillForLabelContrast(
 																shapeFill,
 																defaultColor
@@ -460,7 +470,7 @@ const ExplodedBar = () => {
 																			});
 																		}}
 																	/>
-																	{barValue &&
+																	{Number.isFinite(barValue) &&
 																		labels.active &&
 																		!wpEditorFunctions?.labels && (
 																			<AnimatedBarLabel
@@ -699,7 +709,7 @@ const ExplodedBar = () => {
 																	const barValue: number =
 																		barData[barCategory as keyof typeof barData];
 
-																	if (!barValue) return null;
+																	if (!Number.isFinite(barValue)) return null;
 
 																	const customLabelText = getCustomLabelText(
 																		barData,
@@ -756,7 +766,8 @@ const ExplodedBar = () => {
 																	);
 																	const shapeFill = resolvePatternFill(
 																		paint,
-																		barCategory
+																		barCategory,
+																		patternScope
 																	);
 																	const labelContrastFill = barFillForLabelContrast(
 																		shapeFill,

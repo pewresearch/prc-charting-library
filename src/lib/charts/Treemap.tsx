@@ -28,6 +28,7 @@ import {
 	ClickableLegend,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -150,6 +151,7 @@ interface TreemapTooltipData {
 }
 
 const TreemapChart = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -399,7 +401,11 @@ const TreemapChart = () => {
 				{...ariaProps}
 				style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 			>
-				<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(key) => colorScale(key)} />
+				<SeriesPatternDefs
+					scope={patternScope}
+					seriesStyles={seriesStyles}
+					resolveFill={(key) => colorScale(key)}
+				/>
 				<Group top={padding.top} left={padding.left} role="presentation">
 					<VisxTreemap<TreeNode>
 						root={root}
@@ -515,7 +521,7 @@ const TreemapChart = () => {
 											<rect
 												width={nodeWidth}
 												height={nodeHeight}
-												fill={resolvePatternFill(leafPaint, seriesKey)}
+												fill={resolvePatternFill(leafPaint, seriesKey, patternScope)}
 												fillOpacity={
 													tooltipData &&
 													tooltipVisible &&

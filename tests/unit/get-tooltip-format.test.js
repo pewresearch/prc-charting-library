@@ -239,6 +239,21 @@ describe('getTooltipFormat template precedence', () => {
 		);
 	});
 
+	it('colors a token from tokenColors and the rest from color', () => {
+		const point = { ...POINT, tokenColors: { column: '#123456' } };
+		const config = { ...PERCENT_TOOLTIP, minDisplayValue: null };
+		const template = '{{column.isColor()}} {{row.isColor()}}';
+		const colored = (color) => `<span style="color: ${color}; font-weight: normal; text-transform: none;">`;
+
+		const fromTemplate = getTooltipFormat(point, { ...config, template }, undefined);
+		const fromFormat = getTooltipFormat(point, { ...config, template: null, format: template }, undefined);
+
+		[fromTemplate, fromFormat].forEach((result) => {
+			expect(result).toContain(`${colored('#123456')}Buddhists</span>`);
+			expect(result).toContain(`${colored('#FDA727')}2040</span>`);
+		});
+	});
+
 	it('falls back to mustache format when template is null', () => {
 		const result = getTooltipFormat(
 			POINT,

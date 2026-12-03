@@ -38,6 +38,7 @@ import {
 	ClickableLegend,
 	ClickableTicks,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -56,7 +57,7 @@ import {
 import type { BaseConfig, FlatData, GroupedData, SeriesMaskView, Size, TableData } from '@prc/charting-utilities';
 
 // REACT
-import { CSSProperties, RefObject, useCallback, useContext, useMemo, useRef } from 'react';
+import { CSSProperties, Fragment, RefObject, useCallback, useContext, useMemo, useRef } from 'react';
 
 // VISX
 import { AxisBottom, AxisLeft } from '@visx/axis';
@@ -82,6 +83,7 @@ const StyledAnimatedCircle = styled(AnimatedCircle)`
 `;
 
 const DotPlot = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -382,7 +384,11 @@ const DotPlot = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<LeaderLineProvider>
 						<Group
 							top={padding.top}
@@ -547,7 +553,7 @@ const DotPlot = () => {
 												});
 
 												return (
-													<>
+													<Fragment key={category}>
 														{errorBarsConfig.enabled && (
 															<>
 																<g
@@ -678,7 +684,8 @@ const DotPlot = () => {
 																);
 																const shapeFill = resolvePatternFill(
 																	pointPaint,
-																	category
+																	category,
+																	patternScope
 																);
 																const shapeStroke = pointPaint.stroke;
 																const shapeStrokeWidth = pointPaint.strokeWidth;
@@ -856,7 +863,7 @@ const DotPlot = () => {
 																	);
 																})}
 														</g>
-													</>
+													</Fragment>
 												);
 											})}
 										</Group>

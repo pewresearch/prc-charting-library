@@ -161,8 +161,8 @@ describe('diverging bar series patterns', () => {
 			},
 		});
 
-		expect(markup).toContain('id="series-pattern-dems"');
-		expect(markup).toContain('fill="url(#series-pattern-dems)"');
+		expect(markup).toMatch(/id="series-pattern-dems-[\w-]+"/);
+		expect(markup).toMatch(/fill="url\(#series-pattern-dems-[\w-]+\)"/);
 	});
 
 	test('a ghost overlay with no authored stroke follows the color scheme', () => {
@@ -204,7 +204,7 @@ describe('diverging bar series patterns', () => {
 			}
 		);
 
-		expect(markup).not.toContain('fill="url(#series-pattern-neutral)"');
+		expect(markup).not.toMatch(/fill="url\(#series-pattern-neutral-/);
 	});
 
 	test('vertical legend mask hides a series and drops it from a row tooltip check', () => {
@@ -265,8 +265,8 @@ describe('diverging bar series patterns', () => {
 			},
 		});
 
-		expect(markup).toContain('id="series-pattern-dems"');
-		expect(markup).toContain('fill="url(#series-pattern-dems)"');
+		expect(markup).toMatch(/id="series-pattern-dems-[\w-]+"/);
+		expect(markup).toMatch(/fill="url\(#series-pattern-dems-[\w-]+\)"/);
 	});
 
 	test('horizontal neutral bars render and reference the series pattern', () => {
@@ -288,8 +288,8 @@ describe('diverging bar series patterns', () => {
 			}
 		);
 
-		expect(markup).toContain('id="series-pattern-neutral"');
-		expect(markup).toContain('fill="url(#series-pattern-neutral)"');
+		expect(markup).toMatch(/id="series-pattern-neutral-[\w-]+"/);
+		expect(markup).toMatch(/fill="url\(#series-pattern-neutral-[\w-]+\)"/);
 	});
 
 	test('horizontal neutral bars stay visible when the diff column is active', () => {
@@ -319,7 +319,7 @@ describe('diverging bar series patterns', () => {
 			}
 		);
 
-		expect(markup).toContain('fill="url(#series-pattern-neutral)"');
+		expect(markup).toMatch(/fill="url\(#series-pattern-neutral-[\w-]+\)"/);
 		expect(markup).toContain('NET');
 	});
 });

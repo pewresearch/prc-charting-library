@@ -33,6 +33,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { DraggableLabel } from '../../labels';
 import { EventType } from '@visx/event/lib/types';
@@ -51,6 +52,7 @@ const loadHeatmap = createTopologyLoader(() =>
 );
 
 const BlockUSA = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -73,7 +75,11 @@ const BlockUSA = () => {
 	const { chartWidth, innerWidth, overflow } = getChartDimensions(size, layout);
 	const isMobileTooltip = size.windowWidth ? size.windowWidth < layout.mobileBreakpoint : false;
 
-	const mergedData = useStateGridData({ grid: states, rows: data });
+	const mergedData = useStateGridData({
+		grid: states,
+		rows: data,
+		showDistrictOfColumbia: map.showDistrictOfColumbia,
+	});
 
 	// Grid dimensions: 13 columns (indices 0-12, domain 0-12.6) × 8 rows (indices 0-7, domain 0-7.4)
 	// The aspect ratio ensures the map maintains correct proportions when scaling
@@ -117,6 +123,7 @@ const BlockUSA = () => {
 	);
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -164,6 +171,7 @@ const BlockUSA = () => {
 				style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) => seriesStyles?.[name]?.fill ?? valueScale.keyFill(name)}
 				/>

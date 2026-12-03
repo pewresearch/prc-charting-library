@@ -33,6 +33,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { DraggableLabel } from '../../labels';
 
@@ -66,6 +67,7 @@ const MapFeature = styled.path`
 `;
 
 const AlbersUSACBSA = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -139,6 +141,7 @@ const AlbersUSACBSA = () => {
 	}, [usCBSAs, flattenedData]);
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -234,6 +237,7 @@ const AlbersUSACBSA = () => {
 				preserveAspectRatio="xMidYMid meet"
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) =>
 						seriesStyles?.[name]?.fill ??
@@ -454,6 +458,7 @@ const AlbersUSACBSA = () => {
 											bubbleRadiusScale={bubbleRadiusScale}
 											fill={colors[0]}
 											groups={bubbleGroups}
+											patternScope={patternScope}
 											seriesStyles={seriesStyles}
 											bubbleConfig={map.bubble}
 											svgRef={svgRef}

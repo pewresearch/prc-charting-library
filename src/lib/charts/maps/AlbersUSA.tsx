@@ -13,6 +13,7 @@ import {
 	ClickableLegend,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../../overlays';
@@ -92,6 +93,7 @@ const MapFeature = styled.path`
 `;
 
 const AlbersUSA = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -150,6 +152,7 @@ const AlbersUSA = () => {
 	const category = dataRender.categories[0];
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -249,6 +252,7 @@ const AlbersUSA = () => {
 				preserveAspectRatio="xMidYMid meet"
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) =>
 						seriesStyles?.[name]?.fill ??
@@ -442,6 +446,7 @@ const AlbersUSA = () => {
 											bubbleRadiusScale={bubbleRadiusScale}
 											fill={colors[0]}
 											groups={bubbleGroups}
+											patternScope={patternScope}
 											seriesStyles={seriesStyles}
 											bubbleConfig={map.bubble}
 											svgRef={svgRef}

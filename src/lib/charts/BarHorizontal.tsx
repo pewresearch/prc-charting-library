@@ -63,6 +63,7 @@ import {
 	ClickableLegend,
 	ClickableTicks,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 	ZeroBaseline,
@@ -97,6 +98,7 @@ const BarHorizontal = () => {
 		drawings,
 		seriesStyles,
 	} = config;
+	const patternScope = useSeriesPatternScope();
 	const seriesMaskView = seriesMask ?? INERT_SERIES_MASK;
 	const visibleCategories = seriesMaskView.filterKeys(dataRender.categories) as string[];
 	const plotDataRender =
@@ -285,7 +287,11 @@ const BarHorizontal = () => {
 					}}
 					{...ariaProps}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+						scope={patternScope}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridColumns {...dependentGridProps} />
 
@@ -383,7 +389,11 @@ const BarHorizontal = () => {
 																	customShapeStyles,
 																	barConfig
 																);
-																const shapeFill = resolvePatternFill(paint, bar.key);
+																const shapeFill = resolvePatternFill(
+																	paint,
+																	bar.key,
+																	patternScope
+																);
 																const labelContrastFill = barFillForLabelContrast(
 																	shapeFill,
 																	defaultColor
@@ -400,6 +410,7 @@ const BarHorizontal = () => {
 																	baseline,
 																	valueAtStart,
 																} = linearBarSpan(dependentScale, bar.value);
+																const hasValue = Number.isFinite(bar.value);
 
 																return (
 																	<g
@@ -506,7 +517,7 @@ const BarHorizontal = () => {
 																				});
 																			}}
 																		/>
-																		{bar.value && labels.active && (
+																		{hasValue && labels.active && (
 																			<AnimatedBarLabel
 																				key={`bar-group-horizontal-${groupIndex}-${barGroup.index}-${barGroup.y0}-label`}
 																				{...positionBarLabel(

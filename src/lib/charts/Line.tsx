@@ -46,6 +46,7 @@ import {
 	DrawingsLayer,
 	PlotBands,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 	UnifiedTooltipRows,
@@ -108,6 +109,7 @@ function generateShapeKey(x: any, category: string, groupValue: string | null = 
 }
 
 const Line = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -598,7 +600,11 @@ const Line = () => {
 					}}
 					{...ariaProps}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<LeaderLineProvider>
 						<Group
 							top={padding.top}
@@ -682,7 +688,7 @@ const Line = () => {
 									},
 									seriesStyles?.[category]
 								);
-								const areaFill = resolvePatternFill(areaPaint, category);
+								const areaFill = resolvePatternFill(areaPaint, category, patternScope);
 
 								// Marker renderer shared by curve mode (where `cx`/`cy` are
 								// fed from the AnimatedLinePath shared point-array spring so

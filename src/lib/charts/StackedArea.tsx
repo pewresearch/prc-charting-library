@@ -40,6 +40,7 @@ import {
 	ClickableTicks,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	ZeroBaseline,
 } from '../overlays';
 import { AnimatedArea, AnimatedCircle, AnimatedLinePath, AnimatedLabel, TransitionProvider } from '../animation';
@@ -80,6 +81,7 @@ const StyledAnimatedCircle = styled(AnimatedCircle)`
 type CurveType = typeof Curve;
 
 const StackedArea = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -466,7 +468,11 @@ const StackedArea = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group
 						top={padding.top}
 						left={padding.left}
@@ -550,7 +556,7 @@ const StackedArea = () => {
 										},
 										seriesStyles?.[category]
 									);
-									const areaFill = resolvePatternFill(areaPaint, category);
+									const areaFill = resolvePatternFill(areaPaint, category, patternScope);
 									const filteredStackData = stack.filter(
 										(d: any) => d.data[category] !== '' || d.data[category]
 									);

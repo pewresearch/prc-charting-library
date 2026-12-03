@@ -33,6 +33,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../overlays';
 import {
 	AnimatedArc,
@@ -51,6 +52,7 @@ import { useTooltip } from '@visx/tooltip';
 import { scaleOrdinal } from '@visx/scale';
 
 const Pie = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -161,7 +163,7 @@ const Pie = () => {
 			},
 			seriesStyles?.[sliceKey]
 		);
-		return { ...paint, fill: resolvePatternFill(paint, sliceKey) };
+		return { ...paint, fill: resolvePatternFill(paint, sliceKey, patternScope) };
 	};
 	// GET SHARED LAYOUT PROPS
 	const { ariaProps, legendProps, tooltipVisible, labelProps, annotationsVisible } = useMemo(
@@ -203,7 +205,11 @@ const Pie = () => {
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
 					<defs>
-						<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(key) => colorScale(key)} />
+						<SeriesPatternDefs
+							scope={patternScope}
+							seriesStyles={seriesStyles}
+							resolveFill={(key) => colorScale(key)}
+						/>
 					</defs>
 					<Group top={top} left={left} role="presentation">
 						{/* Render pie slices - grouped or ungrouped */}

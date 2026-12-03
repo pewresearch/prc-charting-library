@@ -101,17 +101,20 @@ export function getBubbleGroup(
  * @param root0.bubbleConfig `map.bubble` settings.
  * @param root0.group        Group value, when grouped.
  * @param root0.seriesStyle  `seriesStyles[group]`.
+ * @param root0.patternScope Per-chart pattern id suffix.
  */
 export function resolveBubblePaint({
 	fill,
 	bubbleConfig,
 	group,
 	seriesStyle,
+	patternScope,
 }: {
 	fill: string;
 	bubbleConfig: BubbleConfig;
 	group?: string;
 	seriesStyle?: CategoryStyle | null;
+	patternScope?: string;
 }) {
 	const paint = resolvePaint({
 		defaults: {
@@ -123,7 +126,7 @@ export function resolveBubblePaint({
 		series: group ? seriesStyle : undefined,
 	});
 	return {
-		fill: (group ? resolvePatternFill(paint, group) : paint.fill) ?? fill,
+		fill: (group ? resolvePatternFill(paint, group, patternScope) : paint.fill) ?? fill,
 		fillOpacity: paint.opacity,
 		stroke: paint.stroke,
 		strokeWidth: paint.strokeWidth,
@@ -162,6 +165,8 @@ export interface MapBubbleLayerProps {
 	groups?: BubbleGroups;
 	/** Named series styles, keyed by group value. */
 	seriesStyles?: Record<string, CategoryStyle | undefined> | null;
+	/** Per-chart pattern id suffix, matching the map's `SeriesPatternDefs`. */
+	patternScope?: string;
 	/** Bubble appearance config from map.bubble in the chart config. */
 	bubbleConfig?: BubbleConfig;
 	/** SVG ref used to convert mouse events to local coordinates. */
@@ -199,6 +204,7 @@ const MapBubbleLayer = ({
 	fill,
 	groups,
 	seriesStyles,
+	patternScope,
 	bubbleConfig = {},
 	svgRef,
 	showTooltip,
@@ -250,6 +256,7 @@ const MapBubbleLayer = ({
 					bubbleConfig,
 					group,
 					seriesStyle: group ? seriesStyles?.[group] : undefined,
+					patternScope,
 				});
 
 				const handleMouseMove = (event: EventType) => {

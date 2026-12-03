@@ -41,6 +41,7 @@ import {
 	ClickableLegend,
 	ClickableTicks,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -60,6 +61,7 @@ import { useTooltip } from '@visx/tooltip';
 import { ascending, descending } from 'd3-array';
 
 const StackedBarVertical = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -240,7 +242,11 @@ const StackedBarVertical = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridRows {...dependentGridProps} />
 
@@ -296,6 +302,7 @@ const StackedBarVertical = () => {
 													const category: string = bar.key;
 													const barData: FlatData = bar.bar.data;
 													const barValue: number = barData[category as keyof typeof barData];
+													const hasValue = Number.isFinite(barValue);
 													const customLabelText = getCustomLabelText(barData, category);
 													const customLabel =
 														customLabelText || getCustomLabel(barData, category);
@@ -329,7 +336,7 @@ const StackedBarVertical = () => {
 														customShapeStyles,
 														barConfig
 													);
-													const shapeFill = resolvePatternFill(paint, category);
+													const shapeFill = resolvePatternFill(paint, category, patternScope);
 													const labelContrastFill = barFillForLabelContrast(
 														shapeFill,
 														defaultColor
@@ -430,7 +437,7 @@ const StackedBarVertical = () => {
 																	}, 300);
 																}}
 															/>
-															{barValue && labels.active && labelCutoff < barValue && (
+															{hasValue && labels.active && labelCutoff < barValue && (
 																<AnimatedBarLabel
 																	key={`barstack-label-${groupIndex}-${barStack.index}-${bar.index}`}
 																	{...positionBarLabel(

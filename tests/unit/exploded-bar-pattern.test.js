@@ -55,7 +55,7 @@ describe('exploded bar series patterns', () => {
 			},
 		});
 
-		expect(markup).toContain('id="series-pattern-dems"');
-		expect(markup).toContain('fill="url(#series-pattern-dems)"');
+		expect(markup).toMatch(/id="series-pattern-dems-[\w-]+"/);
+		expect(markup).toMatch(/fill="url\(#series-pattern-dems-[\w-]+\)"/);
 	});
 });

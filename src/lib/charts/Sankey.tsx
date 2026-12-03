@@ -27,6 +27,7 @@ import {
 	ClickableLegend,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -52,7 +53,12 @@ interface SankeyNodeDatum {
 	name: string;
 }
 
-interface SankeyLinkDatum {
+interface SankeyLinkExtra {
+	/** The flat-data row this link came from. */
+	row: FlatData;
+}
+
+interface SankeyLinkDatum extends SankeyLinkExtra {
 	source: number;
 	target: number;
 	value: number;
@@ -110,6 +116,7 @@ function transformToSankeyGraph(
 			source: sourceIndex,
 			target: targetIndex,
 			value,
+			row,
 		});
 	});
 
@@ -117,6 +124,31 @@ function transformToSankeyGraph(
 		nodes: nodeNames.map((name) => ({ name })),
 		links,
 	};
+}
+
+/**
+ * A node has no row of its own. Its tooltip tokens take every column that all
+ * of its links share; the node stands in as both endpoints and its total as
+ * the value.
+ * @param name
+ * @param value
+ * @param links
+ * @param keys
+ * @param keys.sourceKey
+ * @param keys.targetKey
+ * @param keys.valueKey
+ */
+function getSankeyNodeRow(
+	name: string,
+	value: number,
+	links: SankeyLinkExtra[],
+	{ sourceKey, targetKey, valueKey }: { sourceKey: string; targetKey: string; valueKey: string }
+): FlatData {
+	const [first, ...rest] = links.map((link) => link.row);
+	const shared = Object.fromEntries(
+		Object.entries(first ?? {}).filter(([key, cell]) => rest.every((row) => row[key] === cell))
+	);
+	return { x: name, ...shared, [sourceKey]: name, [targetKey]: name, [valueKey]: value };
 }
 
 // Tooltip data type
@@ -127,9 +159,14 @@ interface SankeyTooltipData {
 	sourceName?: string;
 	targetName?: string;
 	color: string;
+	/** `.isColor()` color for the tokens that stand for a node. */
+	tokenColors?: Record<string, string>;
+	/** Fields for the template's data-column tokens. */
+	row: FlatData;
 }
 
 const SankeyChart = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -266,6 +303,22 @@ const SankeyChart = () => {
 		[nodeNames, colors]
 	);
 
+	// A node's base color and its paint once custom shape and series styles apply.
+	// Nodes draw with it, and a link tooltip colors its target token with it.
+	const getNodePaint = (name: string) => {
+		const nodeColor = resolveCategoryColor({
+			category: name,
+			fallback: colorScale(name),
+			dataRender,
+		});
+		const nodePaint = resolveShapePaint(
+			shapes?.customStyles?.[`${name}::node`] || {},
+			{ fill: nodeColor, stroke: nodeColor, strokeWidth: 0, opacity: 1 },
+			seriesStyles?.[name]
+		);
+		return { nodeColor, nodePaint };
+	};
+
 	// Node alignment function
 	const nodeAlignFn = NODE_ALIGNMENTS[sankeyConfig.nodeAlign as SankeyNodeAlign] || sankeyJustify;
 
@@ -343,13 +396,14 @@ const SankeyChart = () => {
 				style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(key) =>
 						resolveCategoryColor({ category: key, fallback: colorScale(key), dataRender })
 					}
 				/>
 				<Group top={padding.top} left={padding.left} role="presentation">
-					<VisxSankey<SankeyNodeDatum, {}>
+					<VisxSankey<SankeyNodeDatum, SankeyLinkExtra>
 						root={graphData}
 						nodeWidth={sankeyConfig.nodeWidth}
 						size={[innerWidth, innerHeight]}
@@ -372,8 +426,14 @@ const SankeyChart = () => {
 									{/* Links */}
 									<Group>
 										{graph.links.map((link, i) => {
-											const sourceNode = link.source as SankeyNode<SankeyNodeDatum, {}>;
-											const targetNode = link.target as SankeyNode<SankeyNodeDatum, {}>;
+											const sourceNode = link.source as SankeyNode<
+												SankeyNodeDatum,
+												SankeyLinkExtra
+											>;
+											const targetNode = link.target as SankeyNode<
+												SankeyNodeDatum,
+												SankeyLinkExtra
+											>;
 											const sourceColor = resolveCategoryColor({
 												category: sourceNode.name,
 												fallback: colorScale(sourceNode.name),
@@ -448,6 +508,15 @@ const SankeyChart = () => {
 																sourceName: sourceNode.name,
 																targetName: targetNode.name,
 																color: linkStroke,
+																tokenColors: {
+																	[sankeyConfig.sourceKey]:
+																		getNodePaint(sourceNode.name).nodePaint.fill ??
+																		sourceColor,
+																	[sankeyConfig.targetKey]:
+																		getNodePaint(targetNode.name).nodePaint.fill ??
+																		linkStroke,
+																},
+																row: link.row,
 															},
 															tooltipTop: coords.y,
 															tooltipLeft: coords.x,
@@ -455,22 +524,8 @@ const SankeyChart = () => {
 													}}
 													onClick={(event: React.MouseEvent) => {
 														if (wpEditorFunctions?.shapes?.onClick) {
-															// Find the original flat data row for this link
-															const linkDataPoint =
-																flattenedData.find(
-																	(row) =>
-																		String(row[sankeyConfig.sourceKey]) ===
-																			sourceNode.name &&
-																		String(row[sankeyConfig.targetKey]) ===
-																			targetNode.name
-																) ||
-																({
-																	x: sourceNode.name,
-																	[sankeyConfig.targetKey]: targetNode.name,
-																	[sankeyConfig.valueKey]: link.value,
-																} as FlatData);
 															wpEditorFunctions.shapes.onClick(
-																linkDataPoint,
+																link.row,
 																targetNode.name,
 																sourceColor,
 																event.currentTarget
@@ -488,11 +543,7 @@ const SankeyChart = () => {
 											const { y0 = 0, y1 = 0, x0 = 0, x1 = 0 } = node;
 											const nodeWidth = x1 - x0;
 											const nodeHeight = y1 - y0;
-											const nodeColor = resolveCategoryColor({
-												category: node.name,
-												fallback: colorScale(node.name),
-												dataRender,
-											});
+											const { nodeColor, nodePaint } = getNodePaint(node.name);
 											const nodeCategoryOpacity = resolveCategoryOpacity({
 												category: node.name,
 												dataRender,
@@ -507,18 +558,20 @@ const SankeyChart = () => {
 													value: node.value,
 												} as FlatData);
 
-											// Shape key for custom styles
-											const shapeKey = `${node.name}::node`;
-											const customShapeStyles = shapes?.customStyles?.[shapeKey] || {};
-
-											// Nodes key their series row by node name.
-											const nodePaint = resolveShapePaint(
-												customShapeStyles,
-												{ fill: nodeColor, stroke: nodeColor, strokeWidth: 0, opacity: 1 },
-												seriesStyles?.[node.name]
-											);
-											const shapeFill = resolvePatternFill(nodePaint, node.name);
+											const shapeFill = resolvePatternFill(nodePaint, node.name, patternScope);
 											const shapeOpacity = (nodePaint.opacity ?? 1) * nodeCategoryOpacity;
+											const nodeTooltipData: SankeyTooltipData = {
+												type: 'node',
+												name: node.name,
+												value: node.value ?? 0,
+												color: nodePaint.fill ?? nodeColor,
+												row: getSankeyNodeRow(
+													node.name,
+													node.value ?? 0,
+													[...(node.sourceLinks ?? []), ...(node.targetLinks ?? [])],
+													sankeyConfig
+												),
+											};
 
 											// Deemphasis
 											const isDeemphasized =
@@ -579,12 +632,7 @@ const SankeyChart = () => {
 																y: 0,
 															};
 															showTooltip({
-																tooltipData: {
-																	type: 'node',
-																	name: node.name,
-																	value: node.value ?? 0,
-																	color: nodePaint.fill ?? nodeColor,
-																},
+																tooltipData: nodeTooltipData,
 																tooltipTop: coords.y,
 																tooltipLeft: coords.x,
 															});
@@ -597,12 +645,7 @@ const SankeyChart = () => {
 														onFocus={() => {
 															if (tooltipTimeout) clearTimeout(tooltipTimeout);
 															showTooltip({
-																tooltipData: {
-																	type: 'node',
-																	name: node.name,
-																	value: node.value ?? 0,
-																	color: nodePaint.fill ?? nodeColor,
-																},
+																tooltipData: nodeTooltipData,
 																tooltipTop: y0 + nodeHeight / 2,
 																tooltipLeft: x0 + nodeWidth / 2,
 															});
@@ -769,7 +812,8 @@ const SankeyChart = () => {
 									y: tooltipData.value,
 									category: sankeyConfig.valueKey,
 									color: tooltipData.color,
-									data: tooltipData as unknown as Record<string, unknown>,
+									tokenColors: tooltipData.tokenColors,
+									data: tooltipData.row,
 								},
 								tooltip,
 								dataRender

@@ -44,6 +44,7 @@ import {
 	ClickableLegend,
 	ClickableTicks,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -60,6 +61,7 @@ import { useTooltip } from '@visx/tooltip';
 import { ascending, descending } from 'd3-array';
 
 const StackedBarHorizontal = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions, seriesMask } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -247,7 +249,11 @@ const StackedBarHorizontal = () => {
 					{...ariaProps}
 					style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 				>
-					<SeriesPatternDefs seriesStyles={seriesStyles} resolveFill={(category) => colorScale(category)} />
+					<SeriesPatternDefs
+						scope={patternScope}
+						seriesStyles={seriesStyles}
+						resolveFill={(category) => colorScale(category)}
+					/>
 					<Group top={padding.top} left={padding.left} role="presentation">
 						<GridColumns {...dependentGridProps} />
 
@@ -329,7 +335,11 @@ const StackedBarHorizontal = () => {
 															customShapeStyles,
 															barConfig
 														);
-														const shapeFill = resolvePatternFill(paint, category);
+														const shapeFill = resolvePatternFill(
+															paint,
+															category,
+															patternScope
+														);
 														const labelContrastFill = barFillForLabelContrast(
 															shapeFill,
 															defaultColor
@@ -432,7 +442,7 @@ const StackedBarHorizontal = () => {
 																		});
 																	}}
 																/>
-																{barValue &&
+																{Number.isFinite(barValue) &&
 																	labels.active &&
 																	labelCutoff < barValue && (
 																		<AnimatedBarLabel

@@ -56,6 +56,5 @@ describe('dot plot series point size', () => {
 		const markup = renderDotPlot({ Dems: { pointSize: 9 } });
 
 		expect(markup).toContain('r="9"');
-		expect(console).toHaveErrored();
 	});
 });

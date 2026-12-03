@@ -14,6 +14,7 @@ import {
 	AnnotationsLayer,
 	DrawingsLayer,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { useTooltip } from '@visx/tooltip';
 import { EventType } from '@visx/event/lib/types';
@@ -105,6 +106,7 @@ const MapFeature = styled.path`
 	}
 `;
 const World = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -171,6 +173,7 @@ const World = () => {
 	});
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -312,6 +315,7 @@ const World = () => {
 						style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 					>
 						<SeriesPatternDefs
+							scope={patternScope}
 							seriesStyles={seriesStyles}
 							resolveFill={(name) =>
 								seriesStyles?.[name]?.fill ??
@@ -580,6 +584,7 @@ const World = () => {
 													bubbleRadiusScale={bubbleRadiusScale}
 													fill={colors[0]}
 													groups={bubbleGroups}
+													patternScope={patternScope}
 													seriesStyles={seriesStyles}
 													bubbleConfig={map.bubble}
 													svgRef={svgRef}

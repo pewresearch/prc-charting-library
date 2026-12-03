@@ -53,6 +53,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { DraggableLabel } from '../../labels';
 import MapGeoPointLayer, { type MapGeoPointLayerProps } from './MapGeoPointLayer';
@@ -271,6 +272,7 @@ const GlobeRotationButton = styled.button`
 `;
 
 const WorldOrthographic = () => {
+	const patternScope = useSeriesPatternScope();
 	const { config, data, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -349,6 +351,7 @@ const WorldOrthographic = () => {
 	const geoPointRows = isGeoPointsMode ? flattenedData : [];
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -618,6 +621,7 @@ const WorldOrthographic = () => {
 					}}
 				>
 					<SeriesPatternDefs
+						scope={patternScope}
 						seriesStyles={seriesStyles}
 						resolveFill={(name) => seriesStyles?.[name]?.fill ?? valueScale.keyFill(name)}
 					/>

@@ -48,21 +48,11 @@
  *       grow right from the left edge; with one, grow out from the zero line
  *       in both directions.
  */
-import { SVGProps, forwardRef, useEffect, useRef } from 'react';
+import { SVGProps, forwardRef, useRef } from 'react';
 import { useSpring, animated } from '@react-spring/web';
 
 import useTransitionTiming from './useTransitionTiming';
-
-/**
- * Whether a fill points at a paint server (`url(#pattern-id)`) rather than
- * naming a color. react-spring interpolates `fill` as a color, so a paint
- * server has to snap — there is no midpoint between a hex and a hatch.
- *
- * @param fill Fill value handed to the bar.
- */
-function isPaintServer(fill: unknown): boolean {
-	return typeof fill === 'string' && fill.startsWith('url(');
-}
+import usePaintServerFill from './usePaintServerFill';
 
 export interface AnimatedBarProps extends Omit<SVGProps<SVGRectElement>, 'x' | 'y' | 'width' | 'height' | 'ref'> {
 	x: number;
@@ -97,6 +87,7 @@ const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 		// `TransitionProvider`'s phase machine without reading its context.
 		const { isFirstRender, initial, update } = useTransitionTiming('bar');
 		const phaseTiming = isFirstRender ? initial : update;
+		const { springFill, snaps: fillSnaps } = usePaintServerFill(fill);
 		const { geometryDuration: duration, easing, geometryDelay: delay, immediate } = phaseTiming;
 
 		// IMPORTANT: `from` must be a stable, mount-only snapshot. The
@@ -118,7 +109,7 @@ const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 						y,
 						width: 0,
 						height,
-						fill,
+						fill: springFill,
 						opacity,
 						fillOpacity,
 					}
@@ -127,7 +118,7 @@ const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 						y: baseline ?? y + height,
 						width,
 						height: 0,
-						fill,
+						fill: springFill,
 						opacity,
 						fillOpacity,
 					}
@@ -138,24 +129,12 @@ const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 		// object exposes all animated values — `from` then only seeds the
 		// initial state for the keys we want to start somewhere other than
 		// their target.
-		// A tween that starts or ends on a paint server has an unparseable
-		// endpoint, and react-spring holds the old value instead of failing
-		// loudly — the bar keeps its previous fill until the next remount.
-		// The ref updates in an effect so the render that *leaves* a pattern
-		// still sees the outgoing value and snaps too.
-		const leavingPaintServerRef = useRef(isPaintServer(fill));
-		const fillSnaps = isPaintServer(fill) || leavingPaintServerRef.current;
-
-		useEffect(() => {
-			leavingPaintServerRef.current = isPaintServer(fill);
-		}, [fill]);
-
 		const springs = useSpring({
-			to: { x, y, width, height, fill, opacity, fillOpacity },
+			to: { x, y, width, height, fill: springFill, opacity, fillOpacity },
 			from: initialFromRef.current,
 			config: { duration, easing },
 			delay,
-			immediate,
+			immediate: (key: string) => immediate || (fillSnaps && key === 'fill'),
 		});
 
 		const composedClassName = className ? `visx-bar ${className}` : 'visx-bar';

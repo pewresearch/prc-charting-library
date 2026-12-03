@@ -97,6 +97,7 @@ import {
 	DrawingsLayer,
 	PlotBands,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
@@ -424,6 +425,7 @@ function PanelTitleLabel({
  * data column (multi-series panels).
  */
 const SmallMultiples = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -906,10 +908,11 @@ const SmallMultiples = () => {
 					}}
 				>
 					<SeriesPatternDefs
+						scope={patternScope}
 						seriesStyles={seriesStyles}
 						resolveFill={isPartToWholePanel ? sliceColorScale : getSharedColor}
 					/>
-					<SeriesPatternDefs seriesStyles={panelPatternStyles} />
+					<SeriesPatternDefs scope={patternScope} seriesStyles={panelPatternStyles} />
 					<LeaderLineProvider>
 						<Group left={padLeft} top={padTop}>
 							{(showLeaderLines || (labelsActive && !!wpEditorFunctions?.labels)) && (
@@ -1662,7 +1665,8 @@ const SmallMultiples = () => {
 															);
 															const barFill = resolvePatternFill(
 																paint,
-																getPatternKey(panel.key, series.key)
+																getPatternKey(panel.key, series.key),
+																patternScope
 															);
 															const { body: customTooltip, header: customHeader } =
 																getCustomTooltip(dataPoint, series.key);
@@ -1739,7 +1743,7 @@ const SmallMultiples = () => {
 																			);
 																		}}
 																	/>
-																	{labelsActive && !!b.value && (
+																	{labelsActive && Number.isFinite(b.value) && (
 																		<AnimatedBarLabel
 																			{...positionBarLabel(
 																				barGeom,
@@ -1813,7 +1817,8 @@ const SmallMultiples = () => {
 															);
 															const barFill = resolvePatternFill(
 																paint,
-																getPatternKey(panel.key, series.key)
+																getPatternKey(panel.key, series.key),
+																patternScope
 															);
 															const { body: customTooltip, header: customHeader } =
 																getCustomTooltip(dataPoint, series.key);
@@ -1890,7 +1895,7 @@ const SmallMultiples = () => {
 																			);
 																		}}
 																	/>
-																	{labelsActive && !!b.value && (
+																	{labelsActive && Number.isFinite(b.value) && (
 																		<AnimatedBarLabel
 																			{...positionBarLabel(
 																				barGeom,
@@ -1996,7 +2001,8 @@ const SmallMultiples = () => {
 																					}
 																					fill={resolvePatternFill(
 																						paint,
-																						sliceKey
+																						sliceKey,
+																						patternScope
 																					)}
 																					stroke={paint.stroke}
 																					strokeWidth={paint.strokeWidth}
@@ -2159,6 +2165,7 @@ const SmallMultiples = () => {
 																	dataRender={dataRender}
 																	customStyles={shapes?.customStyles}
 																	seriesStyles={seriesStyles}
+																	patternScope={patternScope}
 																	wpEditorFunctions={wpEditorFunctions}
 																	tooltipActive={tooltipActive}
 																	onCellMouseMove={(event, row) => {

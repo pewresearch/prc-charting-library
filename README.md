@@ -87,6 +87,10 @@ WordPress VIP environment, providing:
   states)
 - **`HexUSA`** (`map-usa-hex`) - Hex-tile cartogram US state map
 
+Both cartograms honor `map.showDistrictOfColumbia` (default `true`). When it is
+`false`, DC is removed and the states to its left in the same row move one
+cell right to close the gap.
+
 Bubble overlays for the bubble-capable maps come from `MapBubbleLayer` /
 `MapBubbleLegend`.
 

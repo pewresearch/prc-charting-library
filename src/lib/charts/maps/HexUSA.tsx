@@ -30,6 +30,7 @@ import {
 	DrawingsLayer,
 	ClickableLegend,
 	SeriesPatternDefs,
+	useSeriesPatternScope,
 } from '../../overlays';
 import { DraggableLabel } from '../../labels';
 import { EventType } from '@visx/event/lib/types';
@@ -69,6 +70,7 @@ function hexPointsString(cx: number, cy: number, r: number): string {
  * as all other map components (threshold / ordinal / linear).
  */
 const HexUSA = () => {
+	const patternScope = useSeriesPatternScope();
 	const { data, config, tableData, wpEditorFunctions } = useContext(
 		DataContext as React.Context<{
 			data: any;
@@ -92,7 +94,11 @@ const HexUSA = () => {
 	const { chartWidth, innerWidth, overflow } = getChartDimensions(size, layout);
 	const isMobileTooltip = size.windowWidth ? size.windowWidth < layout.mobileBreakpoint : false;
 
-	const mergedData = useStateGridData({ grid: states, rows: data });
+	const mergedData = useStateGridData({
+		grid: states,
+		rows: data,
+		showDistrictOfColumbia: map.showDistrictOfColumbia,
+	});
 
 	// ---------------------------------------------------------------------------
 	// Hex-grid geometry
@@ -129,6 +135,7 @@ const HexUSA = () => {
 	);
 
 	const valueScale = createValueColorScale({
+		patternScope,
 		mode: dataRender.mapScale,
 		domain: dataRender.mapScaleDomain,
 		colors,
@@ -186,6 +193,7 @@ const HexUSA = () => {
 				style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 			>
 				<SeriesPatternDefs
+					scope={patternScope}
 					seriesStyles={seriesStyles}
 					resolveFill={(name) => seriesStyles?.[name]?.fill ?? valueScale.keyFill(name)}
 				/>
