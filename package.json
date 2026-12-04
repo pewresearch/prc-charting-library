@@ -1,6 +1,6 @@
 {
 	"name": "@prc/charting-library",
-	"version": "3.21.1",
+	"version": "3.21.2",
 	"main": "export.js",
 	"types": "src/index.d.ts",
 	"files": [

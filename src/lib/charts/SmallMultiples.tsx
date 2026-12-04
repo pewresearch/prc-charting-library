@@ -9,7 +9,7 @@ import { Group } from '@visx/group';
 import { GridColumns, GridRows } from '@visx/grid';
 import { LegendOrdinal } from '@visx/legend';
 import { Circle, LinePath, Pie as VisxPie } from '@visx/shape';
-import { scaleBand, scaleLinear, scaleOrdinal, scaleTime } from '@visx/scale';
+import { scaleBand, scaleLinear, scaleOrdinal } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
 import { voronoi } from '@visx/voronoi';
 import { extent, max, min } from 'd3-array';
@@ -50,6 +50,8 @@ import {
 	getTooltipVisible,
 	hasAuthorLabelOverride,
 	isLabelVisible,
+	bandKey,
+	createTimeScale,
 	newDateByFormat,
 	positionBarLabel,
 	buildLineChartLabelId,
@@ -964,7 +966,7 @@ const SmallMultiples = () => {
 									padding: barPadding,
 								});
 								const continuousXScale = isTimeScale
-									? scaleTime({
+									? createTimeScale({
 											domain: xDomain as [Date, Date],
 											range: [0, plotWidth],
 										})
@@ -1642,7 +1644,7 @@ const SmallMultiples = () => {
 														});
 														return seriesBars.map((b) => {
 															const dataPoint = series.rows.find(
-																(row) => String(row.x) === b.key
+																(row) => bandKey(row.x) === b.key
 															) || {
 																x: b.key,
 																y: b.value,
@@ -1794,7 +1796,7 @@ const SmallMultiples = () => {
 														});
 														return seriesBars.map((b) => {
 															const dataPoint = series.rows.find(
-																(row) => String(row.x) === b.key
+																(row) => bandKey(row.x) === b.key
 															) || {
 																x: b.key,
 																y: b.value,

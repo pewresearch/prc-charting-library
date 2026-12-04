@@ -8,6 +8,7 @@ import {
 	contrastLabelFillForLightDark,
 	readPlotBandLabelRotation,
 	useDragGesture,
+	parseChartDate,
 } from '@prc/charting-utilities';
 import type { DraggableData, DraggableEvent } from 'react-draggable';
 import { DraggableCore } from 'react-draggable';
@@ -210,7 +211,7 @@ export const PlotBands = ({ plotBands, independentScale, innerHeight }: PlotBand
 				const { band: bandStyle, label: labelStyle } = style;
 				const hatch = isHatchingPattern(bandStyle.pattern) ? bandStyle.pattern : undefined;
 				const hatchId = hatch ? `plot-band-pattern-${i}-${instanceId}` : undefined;
-				const baseX = independentScale(new Date(x[0]));
+				const baseX = independentScale(parseChartDate(x[0]));
 
 				return (
 					<g key={`plot-band-${i}`}>
@@ -219,7 +220,7 @@ export const PlotBands = ({ plotBands, independentScale, innerHeight }: PlotBand
 							fill={hatchId ? `url(#${hatchId})` : bandStyle.fill}
 							fillOpacity={bandStyle.fillOpacity}
 							x={baseX}
-							width={independentScale(new Date(x[1])) - baseX}
+							width={independentScale(parseChartDate(x[1])) - baseX}
 							height={innerHeight}
 						/>
 						<PlotBandLabel

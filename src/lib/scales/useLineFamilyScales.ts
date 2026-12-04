@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 
 import type { FlatData } from '@prc/charting-utilities';
 import {
+	createTimeScale,
 	hasExplicitAxisDomain,
 	resolveLinearScaleDomain,
 	resolveScaleNice,
 	resolveTimeScaleDomain,
 } from '@prc/charting-utilities';
-import { scaleLinear, scaleTime } from '@visx/scale';
+import { scaleLinear } from '@visx/scale';
 import { extent, max } from '@visx/vendor/d3-array';
 
 type AxisConfig = {
@@ -42,7 +43,7 @@ export function useLineFamilyScales<T extends FlatData = FlatData>({
 }: UseLineFamilyScalesArgs<T>) {
 	const timeScale = useMemo(() => {
 		const dataExtent = extent(flattenedData, getIndependentValue) as [Date, Date];
-		return scaleTime({
+		return createTimeScale({
 			domain: resolveTimeScaleDomain(independentAxis.domain, dataExtent) ?? dataExtent,
 			range: [0, innerWidth],
 		});
