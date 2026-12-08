@@ -63,6 +63,8 @@ export { default as AnimatedCircle } from './AnimatedCircle';
 export type { AnimatedCircleProps } from './AnimatedCircle';
 export { default as AnimatedLinePath } from './AnimatedLinePath';
 export type { AnimatedLinePathProps, AnimatedLinePathChildApi } from './AnimatedLinePath';
+export { default as AnimatedArrowHead } from './AnimatedArrowHead';
+export type { AnimatedArrowHeadProps, ArrowHeadCorners } from './AnimatedArrowHead';
 export { default as AnimatedArea } from './AnimatedArea';
 export type { AnimatedAreaProps } from './AnimatedArea';
 export { default as AnimatedArc } from './AnimatedArc';

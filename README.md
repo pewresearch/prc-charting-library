@@ -58,10 +58,11 @@ WordPress VIP environment, providing:
   observation. The first table column is the row label and the plotted value
   lives in a named category column — see the "Data model" note below.
 
-### Part-to-Whole & Hierarchical (4 types)
+### Part-to-Whole & Hierarchical (5 types)
 
 - **`Pie`** (`pie`) - Pie/donut chart for part-to-whole relationships
 - **`Treemap`** (`treemap`) - Nested-rectangle hierarchy
+- **`Marimekko`** (`marimekko`) - Variable-width stacked columns; width is a weight, height is each series share
 - **`Waffle`** (`waffle`) - Unit/square-grid proportions
 - **`SankeyChart`** (`sankey`) - Flow diagram between node stages
 

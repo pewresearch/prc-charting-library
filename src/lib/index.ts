@@ -37,6 +37,7 @@ export {
 	readPatternPrimaryPaint,
 	readPatternStrokeWidth,
 	readPlotBandLabelRotation,
+	resolveConnectorStyle,
 	resolveLegendTextAnchor,
 	resolveTickLabelEntry,
 	scalePositionToDisplay,

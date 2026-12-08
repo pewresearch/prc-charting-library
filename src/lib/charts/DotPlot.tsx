@@ -16,6 +16,10 @@ import {
 	getSharedProps,
 	getTooltipFormat,
 	getTooltipHeaderFormat,
+	arrowReplacesDot,
+	computeArrowConnector,
+	resolveArrowEndpoints,
+	resolveConnectorStyle,
 	resolveCategoryColor,
 	resolveCategoryOpacity,
 	resolvePointPaint,
@@ -42,7 +46,14 @@ import {
 	StyledLegend,
 	StyledTooltip,
 } from '../overlays';
-import { AnimatedCircle, AnimatedLinePath, AnimatedLabel, TransitionProvider, useAnimationConfig } from '../animation';
+import {
+	AnimatedArrowHead,
+	AnimatedCircle,
+	AnimatedLinePath,
+	AnimatedLabel,
+	TransitionProvider,
+	useAnimationConfig,
+} from '../animation';
 import {
 	DraggableLabel,
 	buildAllDotPlotLabelInputs,
@@ -121,6 +132,14 @@ const DotPlot = () => {
 	const { initial: dotEntrance } = useAnimationConfig('circle');
 	const connectorEntranceDelay = dotEntrance.follow.enabled ? dotEntrance.follow.delay : 0;
 	const connectorEntranceDuration = dotEntrance.follow.duration;
+
+	const connectorStyle = resolveConnectorStyle(dotPlot.connectorStyle, dataRender.categories.length);
+	const arrowConnectors = !!dotPlot.connectPoints && connectorStyle !== 'line';
+	const closedArrowHead = connectorStyle === 'arrow-closed';
+	const arrowStrokeWidth = dotPlot.connectingLine.strokeWidth;
+	const arrowStartNodeInset = arrowConnectors && dotPlot.arrowShowStartNode ? nodes.pointSize : 0;
+	const hidesDot = (d: FlatData, category: string) =>
+		arrowConnectors && arrowReplacesDot(d, categories, category, !!dotPlot.arrowShowStartNode);
 
 	// SIZE AND LAYOUT
 	const { width, height, parentClass, padding } = layout;
@@ -490,7 +509,88 @@ const DotPlot = () => {
 									<Group key={`group-${groupIndex}-${group}`}>
 										<Group>
 											{/* Render connecting lines if enabled */}
-											{dotPlot.connectPoints && (
+											{arrowConnectors && (
+												<g className="dot-plot-arrows">
+													{groupData?.map((d: FlatData, i: number) => {
+														const endpoints = resolveArrowEndpoints(d, categories);
+														if (!endpoints) {
+															return null;
+														}
+														const rowY = groupScale(d[dataRender.x]) ?? 0;
+														const fromX = dependentScale(endpoints.from) ?? 0;
+														const toX = dependentScale(endpoints.to) ?? 0;
+														// Open heads inset the tip by half the stroke so the
+														// round join does not poke past the end value. Drop
+														// that cosmetic inset when it would leave no length
+														// (common after rangeRound leaves a 1px gap).
+														const openTipInset = arrowStrokeWidth / 2;
+														const roomForTip = Math.abs(toX - fromX) - arrowStartNodeInset;
+														const toInset =
+															closedArrowHead || roomForTip <= openTipInset
+																? 0
+																: openTipInset;
+														const arrow = computeArrowConnector({
+															fromX,
+															toX,
+															y: rowY,
+															headLength: dotPlot.arrowHeadLength,
+															headWidth: dotPlot.arrowHeadWidth,
+															fromInset: arrowStartNodeInset,
+															toInset,
+															headStyle: closedArrowHead ? 'closed' : 'open',
+														});
+														if (!arrow) {
+															return null;
+														}
+														return (
+															<Fragment key={`dot-plot-arrow-${groupIndex}-${i}`}>
+																<AnimatedLinePath
+																	points={[
+																		{ x: arrow.shaft.x1, y: arrow.shaft.y },
+																		{ x: arrow.shaft.x2, y: arrow.shaft.y },
+																	]}
+																	stroke={dotPlot.connectingLine.stroke}
+																	strokeWidth={dotPlot.connectingLine.strokeWidth}
+																	strokeOpacity={dotPlot.connectingLine.strokeOpacity}
+																	strokeDasharray={
+																		dotPlot.connectingLine.strokeDasharray
+																	}
+																	strokeLinecap="butt"
+																	entranceDelay={connectorEntranceDelay}
+																	entranceDuration={connectorEntranceDuration}
+																/>
+																<AnimatedArrowHead
+																	corners={arrow.head}
+																	closed={closedArrowHead}
+																	{...(closedArrowHead
+																		? {
+																				fill: dotPlot.connectingLine.stroke,
+																				fillOpacity:
+																					dotPlot.connectingLine
+																						.strokeOpacity,
+																				stroke: 'none',
+																			}
+																		: {
+																				stroke: dotPlot.connectingLine.stroke,
+																				strokeWidth: arrowStrokeWidth,
+																				strokeOpacity:
+																					dotPlot.connectingLine
+																						.strokeOpacity,
+																				strokeLinecap: 'round',
+																				strokeLinejoin: 'round',
+																			})}
+																	entranceDelay={
+																		connectorEntranceDelay +
+																		connectorEntranceDuration
+																	}
+																	entranceDuration={connectorEntranceDuration}
+																/>
+															</Fragment>
+														);
+													})}
+												</g>
+											)}
+											{dotPlot.connectPoints && !arrowConnectors && (
 												<g>
 													{groupData?.map((d: FlatData, i: number) => {
 														const values: number[] = categories.map(
@@ -664,6 +764,7 @@ const DotPlot = () => {
 														)}
 														<g key={md5Hash.default(JSON.stringify(category))}>
 															{filteredData?.map((d: FlatData, j: number) => {
+																if (hidesDot(d, category)) return null;
 																const { body: customTooltip, header: tooltipHeader } =
 																	getCustomTooltip(d, category);
 

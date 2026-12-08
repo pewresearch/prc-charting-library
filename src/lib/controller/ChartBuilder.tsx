@@ -25,6 +25,7 @@ import {
 	Waffle,
 	HeatMapTable,
 	Hemicycle,
+	Marimekko,
 } from '../charts';
 
 // Lazy load map components - these will be code-split with their topology files.
@@ -221,6 +222,12 @@ const ChartBuilder = () => {
 			return (
 				<ChartContainer className="cb__chart cb__chart__treemap" maxWidth={width} minHeight={height}>
 					<Treemap />
+				</ChartContainer>
+			);
+		case 'marimekko':
+			return (
+				<ChartContainer className="cb__chart cb__chart__marimekko" maxWidth={width} minHeight={height}>
+					<Marimekko />
 				</ChartContainer>
 			);
 		case 'sankey':

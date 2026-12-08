@@ -20,3 +20,4 @@ export { default as Waffle } from './Waffle';
 export { WaffleMarks } from './Waffle';
 export { default as Hemicycle } from './Hemicycle';
 export { default as HeatMapTable } from './HeatMapTable';
+export { default as Marimekko } from './Marimekko';
