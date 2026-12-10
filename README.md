@@ -95,6 +95,20 @@ cell right to close the gap.
 Bubble overlays for the bubble-capable maps come from `MapBubbleLayer` /
 `MapBubbleLegend`.
 
+**Spike style** (`dataRender.mapStyle === 'spike'`) is available on `AlbersUSA`,
+`AlbersUSACounties`, `AlbersUSACBSA`, and the flat `World` map (not the globe).
+Each feature with a positive value gets a triangle on its display centroid. Zero
+and negative values get no spike. Height is linear in the value (the tallest
+spike is `map.spike.maxHeight`, or the value `map.spike.maxValue` when set).
+`map.spike` also sets `width`, `opacity`, `stroke`, and `strokeWidth`. Spikes
+can be colored by group with `dataRender.groupBreaksCategory`, like bubbles. The
+legend is a row of reference spikes at the same scale. Set the values with
+`legend.spikeLegend.refValues` (positive values only); when empty, the quarter, half, and full
+maximum are used. `MapSpikeLayer` draws the spikes, `MapSpikeLegend` draws the
+legend, `spikeGeometry` holds the path and height scale, and `mapMarkEntries`
+holds the feature lookup and tooltip handlers that the bubble and spike layers
+share.
+
 **Geo-points overlay** (`dataRender.mapStyle === 'geo-points'`) places bubbles at
 explicit lat/lon coordinates from chart data while country polygons remain a gray
 background. Configure column bindings on `map.geoPoints`:

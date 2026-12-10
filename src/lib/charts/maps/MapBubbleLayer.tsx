@@ -16,18 +16,15 @@
  *   across updates. With animation off (the default) these render exactly as the
  *   static circles they replaced.
  */
-import { EventType } from '@visx/event/lib/types';
 import {
 	CategoryStyle,
 	FeatureShape,
-	getCustomTooltip,
 	getGroupColorDomain,
-	getLocalPoint,
 	resolvePaint,
 	resolvePatternFill,
 } from '@prc/charting-utilities';
 import { AnimatedCircle } from '../../animation';
-import { getDisplayCentroid } from './getDisplayCentroid';
+import { getMapMarkEntries, getMapMarkTooltipHandlers, type MapMarkFeatureEntry } from './mapMarkEntries';
 
 // ── Paint ─────────────────────────────────────────────────────────────────────
 
@@ -144,10 +141,7 @@ export interface BubbleConfig {
 }
 
 /** One entry from a @visx/geo render prop. */
-export interface BubbleFeatureEntry {
-	feature: FeatureShape;
-	projection: (geo: any) => [number, number] | null;
-}
+export type BubbleFeatureEntry = MapMarkFeatureEntry;
 
 export interface MapBubbleLayerProps {
 	/** Features array from the @visx/geo render prop. */
@@ -214,40 +208,12 @@ const MapBubbleLayer = ({
 	getOffsetKey,
 	getName,
 }: MapBubbleLayerProps) => {
-	const bubbles = features
-		.map(({ feature, projection }) => {
-			const { id, properties } = feature;
-			if (!id) return null;
-
-			const coords: [number, number] | null = projection(getDisplayCentroid(feature));
-			if (!coords) return null;
-
-			// Apply optional per-feature pixel offsets (e.g. state nudges)
-			if (coordOffsets && getOffsetKey) {
-				const key = getOffsetKey(feature);
-				if (key && coordOffsets[key]) {
-					coords[0] += coordOffsets[key][0];
-					coords[1] += coordOffsets[key][1];
-				}
-			}
-
-			// Coerce value — data can arrive as string or number
-			const rawVal = properties?.[category];
-			if (rawVal === null || rawVal === undefined) return null;
-			const val = typeof rawVal === 'number' ? rawVal : parseFloat(rawVal);
-			if (isNaN(val)) return null;
-
-			const name = getName ? getName(feature) : (properties?.name ?? id.toString());
-			return { id, properties, coords, val, name };
-		})
-		.filter(Boolean)
-		// Largest first → smallest rendered last → smallest sits on top
-		.sort((a, b) => Math.abs((b as any).val) - Math.abs((a as any).val));
+	const bubbles = getMapMarkEntries({ features, category, coordOffsets, getOffsetKey, getName });
 
 	return (
 		<>
-			{bubbles.map((item) => {
-				const { id, properties, coords, val, name } = item as any;
+			{bubbles.map((entry) => {
+				const { id, properties, coords, val, name } = entry;
 				const r = bubbleRadiusScale(Math.abs(val));
 				const group = getBubbleGroup(groups, properties);
 				const groupFill = group ? groups!.groupFill(group) : fill;
@@ -258,55 +224,15 @@ const MapBubbleLayer = ({
 					seriesStyle: group ? seriesStyles?.[group] : undefined,
 					patternScope,
 				});
-
-				const handleMouseMove = (event: EventType) => {
-					if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
-					if (!svgRef.current) return;
-					const svgCoords = getLocalPoint(svgRef.current, event) || { x: 0, y: 0 };
-					const { body: _tip, header: _hdr } = getCustomTooltip(properties, category);
-					showTooltip({
-						tooltipData: {
-							x: name,
-							id,
-							y: val,
-							category,
-							fill: groupFill,
-							customTooltip: _tip,
-							customHeader: _hdr,
-						},
-						tooltipTop: svgCoords.y,
-						tooltipLeft: svgCoords.x,
-					});
-				};
-
-				const handleMouseLeave = () => {
-					tooltipTimeoutRef.current = window.setTimeout(() => hideTooltip(), 300);
-				};
-
-				// Keyboard-focus handler: use pre-computed centroid coords so the
-				// tooltip is positioned at the bubble rather than at (0,0), which is
-				// what getLocalPoint returns for synthetic FocusEvents.
-				const handleFocus = () => {
-					if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
-					const { body: _tip, header: _hdr } = getCustomTooltip(properties, category);
-					showTooltip({
-						tooltipData: {
-							x: name,
-							id,
-							y: val,
-							category,
-							fill: groupFill,
-							customTooltip: _tip,
-							customHeader: _hdr,
-						},
-						tooltipTop: coords[1],
-						tooltipLeft: coords[0],
-					});
-				};
-
-				const handleBlur = () => {
-					tooltipTimeoutRef.current = window.setTimeout(() => hideTooltip(), 300);
-				};
+				const handlers = getMapMarkTooltipHandlers({
+					entry,
+					category,
+					fill: groupFill,
+					svgRef,
+					showTooltip,
+					hideTooltip,
+					tooltipTimeoutRef,
+				});
 
 				return (
 					<AnimatedCircle
@@ -325,10 +251,7 @@ const MapBubbleLayer = ({
 						aria-label={`${name}: ${val}`}
 						tabIndex={0}
 						style={{ cursor: 'default' }}
-						onMouseMove={handleMouseMove}
-						onMouseLeave={handleMouseLeave}
-						onFocus={handleFocus}
-						onBlur={handleBlur}
+						{...handlers}
 					/>
 				);
 			})}

@@ -3,11 +3,9 @@ import { CSSProperties, Fragment, RefObject, useContext, useMemo, useRef } from 
 
 // VISX
 import { EventType } from '@visx/event/lib/types';
-import { AlbersUsa } from '@visx/geo';
 import { Group } from '@visx/group';
 import { scaleSqrt } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
-import { geoCentroid } from '@visx/vendor/d3-geo';
 import {
 	AnnotationsLayer,
 	ClickableLegend,
@@ -49,6 +47,10 @@ import * as topojson from 'topojson-client';
 // INTERNAL
 import MapBubbleLayer, { getBubbleGroup, getBubbleGroups } from './MapBubbleLayer';
 import MapBubbleLegend from './MapBubbleLegend';
+import MapSpikeLayer from './MapSpikeLayer';
+import MapSpikeLegend from './MapSpikeLegend';
+import { getSpikeHeightScale } from './spikeGeometry';
+import CachedAlbersUsa from './CachedAlbersUsa';
 
 // STYLED COMPONENTS
 import styled from '@emotion/styled';
@@ -149,6 +151,9 @@ const AlbersUSA = () => {
 	});
 
 	const isBubbleMode = dataRender.mapStyle === 'bubble';
+	const isSpikeMode = dataRender.mapStyle === 'spike';
+	const isSymbolMode = isBubbleMode || isSpikeMode;
+	const spikeTopInset = isSpikeMode ? (map.spike?.maxHeight ?? 60) : 0;
 	const category = dataRender.categories[0];
 
 	const valueScale = createValueColorScale({
@@ -164,16 +169,18 @@ const AlbersUSA = () => {
 
 	// Bubble radius scale — scaleSqrt so perceived area is proportional to value
 	const maxDataValue = useMemo(() => {
-		if (!isBubbleMode) return 0;
+		if (!isSymbolMode) return 0;
 		return Math.max(
 			0,
 			...flattenedData.map((d: FlatData) => {
 				const v = d[category];
 				const n = typeof v === 'number' ? v : parseFloat(v as string);
-				return isNaN(n) ? 0 : Math.abs(n);
+				if (isNaN(n)) return 0;
+				// Spikes draw positive values only, so negatives must not set the scale.
+				return isSpikeMode ? Math.max(0, n) : Math.abs(n);
 			})
 		);
-	}, [isBubbleMode, flattenedData, category]);
+	}, [isSymbolMode, isSpikeMode, flattenedData, category]);
 
 	const bubbleRadiusScale = useMemo(
 		() =>
@@ -184,17 +191,26 @@ const AlbersUSA = () => {
 		[maxDataValue, map.bubble?.minRadius, map.bubble?.maxRadius]
 	);
 
+	const spikeHeightScale = useMemo(
+		() =>
+			getSpikeHeightScale({
+				maxValue: map.spike?.maxValue ?? maxDataValue,
+				maxHeight: map.spike?.maxHeight ?? 60,
+			}),
+		[maxDataValue, map.spike?.maxValue, map.spike?.maxHeight]
+	);
+
 	const bubbleGroups = useMemo(
 		() =>
 			getBubbleGroups({
-				groupBy: isBubbleMode ? dataRender.groupBreaksCategory : undefined,
+				groupBy: isSymbolMode ? dataRender.groupBreaksCategory : undefined,
 				category,
 				groupOrder: dataRender.groupBreaksCategoryValues,
 				data: flattenedData,
 				colors,
 			}),
 		[
-			isBubbleMode,
+			isSymbolMode,
 			dataRender.groupBreaksCategory,
 			category,
 			dataRender.groupBreaksCategoryValues,
@@ -256,32 +272,32 @@ const AlbersUSA = () => {
 					seriesStyles={seriesStyles}
 					resolveFill={(name) =>
 						seriesStyles?.[name]?.fill ??
-						(isBubbleMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
+						(isSymbolMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
 					}
 				/>
-				<Group role="presentation">
-					<AlbersUsa<FeatureShape>
+				<Group role="presentation" top={spikeTopInset}>
+					<CachedAlbersUsa<FeatureShape>
 						data={mergedData}
-						fitSize={[[chartWidth, chartHeight], geojson]}
+						fitSize={[[chartWidth, Math.max(0, chartHeight - spikeTopInset)], geojson]}
 						translate={[centerX, centerY]}
 					>
 						{({ features }) => {
 							// Shared per-feature calculations reused by both polygon and label layers.
-							const featureMeta = features.map(({ feature, path, projection }, i) => {
-								const coords: [number, number] | null = projection(geoCentroid(feature));
+							const featureMeta = features.map(({ feature, path, coords: centroid }, i) => {
 								const { id, properties } = feature;
-								if (!coords || !id) return null;
+								if (!centroid || !id) return null;
 								const abbr = fipsToStateAbbr[feature.id?.toString() ?? ''];
-								if (coordOffsets[abbr] && coords) {
-									coords[0] += coordOffsets[abbr][0];
-									coords[1] += coordOffsets[abbr][1];
-								}
-								const fill = isBubbleMode
+								// The centroid is cached across renders, so offset a copy.
+								const offset = coordOffsets[abbr];
+								const coords: [number, number] = offset
+									? [centroid[0] + offset[0], centroid[1] + offset[1]]
+									: centroid;
+								const fill = isSymbolMode
 									? map.pathBackgroundFill
 									: valueScale.getFill(properties[category]);
 								const shapeIdentifier = properties.x || abbr;
 								const shapeKey = generateElementKey(shapeIdentifier, category, null);
-								const customShapeStyles = isBubbleMode ? {} : shapes?.customStyles?.[shapeKey] || {};
+								const customShapeStyles = isSymbolMode ? {} : shapes?.customStyles?.[shapeKey] || {};
 								const shapeFill = customShapeStyles.fill || fill;
 								return {
 									feature,
@@ -304,7 +320,7 @@ const AlbersUSA = () => {
 								const { feature, path, id, properties, abbr, fill, shapeFill, customShapeStyles, i } =
 									meta;
 
-								const onPolyMouseMove = isBubbleMode
+								const onPolyMouseMove = isSymbolMode
 									? undefined
 									: (event: EventType) => {
 											if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
@@ -332,16 +348,16 @@ const AlbersUSA = () => {
 											});
 										};
 
-								const onPolyMouseLeave = isBubbleMode
+								const onPolyMouseLeave = isSymbolMode
 									? undefined
 									: () => {
 											tooltipTimeoutRef.current = window.setTimeout(() => hideTooltip(), 300);
 										};
 
-								const { opacity, stroke, strokeWidth } = isBubbleMode
+								const { opacity, stroke, strokeWidth } = isSymbolMode
 									? { opacity: 1, stroke: map.pathStroke, strokeWidth: map.pathStrokeWidth }
 									: getTooltipMapDeemphasisProps(tooltip, map, id, tooltipData as FlatData);
-								const binPaint = isBubbleMode
+								const binPaint = isSymbolMode
 									? { fill: shapeFill, stroke, strokeWidth, opacity }
 									: valueScale.getPaint(properties[category], { stroke, strokeWidth, opacity });
 								const shapeStroke = customShapeStyles.stroke || binPaint.stroke;
@@ -358,13 +374,13 @@ const AlbersUSA = () => {
 										opacity={shapeOpacity}
 										strokeWidth={shapeStrokeWidth}
 										strokeOpacity={customShapeStyles.strokeOpacity ?? binPaint.strokeOpacity}
-										tabIndex={isBubbleMode ? -1 : 0}
+										tabIndex={isSymbolMode ? -1 : 0}
 										style={{
-											cursor: !isBubbleMode && wpEditorFunctions?.shapes ? 'pointer' : undefined,
-											pointerEvents: isBubbleMode ? 'none' : wpEditorFunctions?.shapes && 'all',
+											cursor: !isSymbolMode && wpEditorFunctions?.shapes ? 'pointer' : undefined,
+											pointerEvents: isSymbolMode ? 'none' : wpEditorFunctions?.shapes && 'all',
 										}}
 										onClick={(event: React.MouseEvent) => {
-											if (!isBubbleMode && wpEditorFunctions?.shapes?.onClick) {
+											if (!isSymbolMode && wpEditorFunctions?.shapes?.onClick) {
 												const dataPoint = { ...properties, x: properties.x || abbr };
 												wpEditorFunctions.shapes.onClick(
 													dataPoint,
@@ -396,10 +412,10 @@ const AlbersUSA = () => {
 										const labelText = customLabel || defaultLabel;
 										const dataPoint = { ...properties, x: properties.x || abbr };
 										const bubbleGroup = getBubbleGroup(bubbleGroups, properties);
-										const contrastSrc = isBubbleMode
+										const contrastSrc = isSymbolMode
 											? bubbleGroups.groupFill(bubbleGroup ?? '')
 											: shapeFill;
-										const labelSeriesKey = isBubbleMode
+										const labelSeriesKey = isSymbolMode
 											? (bubbleGroup ?? '')
 											: String(valueScale.styleKey(properties[category]) ?? '');
 										return (
@@ -458,11 +474,31 @@ const AlbersUSA = () => {
 											getName={(feature) => feature.properties?.name}
 										/>
 									)}
+									{isSpikeMode && (
+										<MapSpikeLayer
+											features={features}
+											category={category}
+											spikeHeightScale={spikeHeightScale}
+											fill={colors[0]}
+											groups={bubbleGroups}
+											patternScope={patternScope}
+											seriesStyles={seriesStyles}
+											spikeConfig={map.spike}
+											tooltipOffset={[0, spikeTopInset]}
+											svgRef={svgRef}
+											showTooltip={showTooltip}
+											hideTooltip={hideTooltip}
+											tooltipTimeoutRef={tooltipTimeoutRef}
+											coordOffsets={coordOffsets}
+											getOffsetKey={(feature) => fipsToStateAbbr[feature.id?.toString() ?? '']}
+											getName={(feature) => feature.properties?.name}
+										/>
+									)}
 									{labelLayer}
 								</>
 							);
 						}}
-					</AlbersUsa>
+					</CachedAlbersUsa>
 				</Group>
 				{annotationsVisible && (
 					<AnnotationsLayer
@@ -483,7 +519,7 @@ const AlbersUSA = () => {
 					/>
 				)}
 			</svg>
-			{legend.active && !isBubbleMode && (
+			{legend.active && !isSymbolMode && (
 				<StyledLegend
 					legend={legend}
 					layoutWidth={width}
@@ -519,6 +555,27 @@ const AlbersUSA = () => {
 						refValues={legend.bubbleLegend?.refValues}
 						fillMode={legend.bubbleLegend?.fill}
 						layout={legend.bubbleLegend?.layout}
+						fontSize={legend.fontSize}
+					/>
+				</StyledLegend>
+			)}
+			{legend.active && isSpikeMode && (
+				<StyledLegend
+					legend={legend}
+					layoutWidth={width}
+					layoutHeight={height}
+					chartWidth={chartWidth}
+					chartHeight={chartHeight}
+				>
+					<MapSpikeLegend
+						spikeHeightScale={spikeHeightScale}
+						maxDataValue={map.spike?.maxValue ?? maxDataValue}
+						fill={colors[0]}
+						width={map.spike?.width}
+						stroke={map.spike?.stroke}
+						strokeWidth={map.spike?.strokeWidth}
+						opacity={map.spike?.opacity}
+						refValues={legend.spikeLegend?.refValues}
 						fontSize={legend.fontSize}
 					/>
 				</StyledLegend>

@@ -21,7 +21,23 @@ type AnyFeature = {
 	};
 };
 
+// Topology geometries are static, so a centroid never changes for a geometry.
+const centroidsByGeometry = new WeakMap<object, [number, number]>();
+
 export function getDisplayCentroid(feature: AnyFeature): [number, number] {
+	const geom = feature?.geometry;
+	if (!geom) {
+		return computeDisplayCentroid(feature);
+	}
+	let centroid = centroidsByGeometry.get(geom);
+	if (!centroid) {
+		centroid = computeDisplayCentroid(feature);
+		centroidsByGeometry.set(geom, centroid);
+	}
+	return [centroid[0], centroid[1]];
+}
+
+function computeDisplayCentroid(feature: AnyFeature): [number, number] {
 	const geom = feature?.geometry;
 	if (!geom || geom.type !== 'MultiPolygon') {
 		return geoCentroid(feature as any) as [number, number];

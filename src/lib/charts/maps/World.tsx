@@ -48,6 +48,9 @@ import styled from '@emotion/styled';
 import MapBubbleLayer, { getBubbleGroup, getBubbleGroups } from './MapBubbleLayer';
 import MapGeoPointLayer from './MapGeoPointLayer';
 import MapBubbleLegend from './MapBubbleLegend';
+import MapSpikeLayer from './MapSpikeLayer';
+import MapSpikeLegend from './MapSpikeLegend';
+import { getSpikeHeightScale } from './spikeGeometry';
 
 const projection = geoRobinson;
 
@@ -143,7 +146,7 @@ const World = () => {
 		config;
 	// SIZE AND LAYOUT
 	const { height, width, parentClass, padding } = layout;
-	const svgRef = useRef<SVGSVGElement>(null);
+	const svgRef = useRef<SVGSVGElement | null>(null);
 	const size: Size = useSize(parentClass, svgRef as RefObject<SVGSVGElement>);
 
 	const { chartWidth, chartHeight, innerWidth, innerHeight, overflow } = getChartDimensions(size, layout);
@@ -210,7 +213,11 @@ const World = () => {
 
 	const isBubbleMode = dataRender.mapStyle === 'bubble';
 	const isGeoPointsMode = dataRender.mapStyle === 'geo-points';
+	const isSpikeMode = dataRender.mapStyle === 'spike';
+	const isGroupedSymbolMode = isBubbleMode || isSpikeMode;
+	const spikeTopInset = isSpikeMode ? (map.spike?.maxHeight ?? 60) : 0;
 	const isPointOverlayMode = isBubbleMode || isGeoPointsMode;
+	const isInertPolygonMode = isPointOverlayMode || isSpikeMode;
 	const mapCategory = dataRender.categories[0];
 	const geoPoints = map.geoPoints;
 	const sizeCategory = geoPoints?.sizeCategory || mapCategory;
@@ -239,17 +246,38 @@ const World = () => {
 		[bubbleScaleMaxValue, map.bubble?.minRadius, map.bubble?.maxRadius]
 	);
 
+	const spikeMaxDataValue = useMemo(() => {
+		if (!isSpikeMode) return 0;
+		return Math.max(
+			0,
+			...flattenedData.map((d: FlatData) => {
+				const v = d[mapCategory];
+				const n = typeof v === 'number' ? v : parseFloat(v as string);
+				return isNaN(n) ? 0 : n;
+			})
+		);
+	}, [isSpikeMode, flattenedData, mapCategory]);
+
+	const spikeHeightScale = useMemo(
+		() =>
+			getSpikeHeightScale({
+				maxValue: map.spike?.maxValue ?? spikeMaxDataValue,
+				maxHeight: map.spike?.maxHeight ?? 60,
+			}),
+		[spikeMaxDataValue, map.spike?.maxValue, map.spike?.maxHeight]
+	);
+
 	const bubbleGroups = useMemo(
 		() =>
 			getBubbleGroups({
-				groupBy: isBubbleMode ? dataRender.groupBreaksCategory : undefined,
+				groupBy: isGroupedSymbolMode ? dataRender.groupBreaksCategory : undefined,
 				category: mapCategory,
 				groupOrder: dataRender.groupBreaksCategoryValues,
 				data: flattenedData,
 				colors,
 			}),
 		[
-			isBubbleMode,
+			isGroupedSymbolMode,
 			dataRender.groupBreaksCategory,
 			mapCategory,
 			dataRender.groupBreaksCategoryValues,
@@ -310,7 +338,12 @@ const World = () => {
 					<svg
 						width={chartWidth}
 						height={chartHeight}
-						ref={map.zoomActive ? zoom.containerRef : svgRef}
+						ref={(node: SVGSVGElement | null) => {
+							svgRef.current = node;
+							if (map.zoomActive) {
+								(zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
+							}
+						}}
 						className={zoom.isDragging ? 'dragging' : undefined}
 						style={{ pointerEvents: tooltip.active ? 'auto' : 'none' }}
 					>
@@ -319,10 +352,10 @@ const World = () => {
 							seriesStyles={seriesStyles}
 							resolveFill={(name) =>
 								seriesStyles?.[name]?.fill ??
-								(isBubbleMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
+								(isGroupedSymbolMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
 							}
 						/>
-						<Group role="presentation" top={padding.top} left={padding.left}>
+						<Group role="presentation" top={padding.top + spikeTopInset} left={padding.left}>
 							<CustomProjection<FeatureShape>
 								projection={projection}
 								data={mergedData}
@@ -333,7 +366,7 @@ const World = () => {
 								}
 								fitSize={
 									isUnZoomed && !hasCustomProjection
-										? [[innerWidth, innerHeight + 100], geojson]
+										? [[innerWidth, Math.max(0, innerHeight + 100 - spikeTopInset)], geojson]
 										: undefined
 								}
 								center={hasCustomProjection ? [map.centerLongitude, map.centerLatitude] : undefined}
@@ -370,7 +403,7 @@ const World = () => {
 								}
 								fitSize={
 									isUnZoomed && !hasCustomProjection
-										? [[innerWidth, innerHeight + 100], geojson]
+										? [[innerWidth, Math.max(0, innerHeight + 100 - spikeTopInset)], geojson]
 										: undefined
 								}
 								center={hasCustomProjection ? [map.centerLongitude, map.centerLatitude] : undefined}
@@ -390,12 +423,12 @@ const World = () => {
 										const { id } = feature;
 										if (!coords || !id) return null;
 										const { properties } = feature;
-										const fill = isPointOverlayMode
+										const fill = isInertPolygonMode
 											? map.pathBackgroundFill
 											: valueScale.getFill(properties[mapCategory]);
 										const shapeIdentifier = properties.x || properties.name;
 										const shapeKey = generateElementKey(shapeIdentifier, mapCategory, null);
-										const customShapeStyles = isPointOverlayMode
+										const customShapeStyles = isInertPolygonMode
 											? {}
 											: shapes?.customStyles?.[shapeKey] || {};
 										const shapeFill = customShapeStyles.fill || fill;
@@ -418,7 +451,7 @@ const World = () => {
 										if (!meta) return null;
 										const { feature, path, id, properties, fill, shapeFill, customShapeStyles, i } =
 											meta;
-										const onPolyMouseMove = isPointOverlayMode
+										const onPolyMouseMove = isInertPolygonMode
 											? undefined
 											: (event: EventType) => {
 													if (tooltipTimeoutRef.current)
@@ -443,7 +476,7 @@ const World = () => {
 														tooltipLeft: c.x,
 													});
 												};
-										const onPolyMouseLeave = isPointOverlayMode
+										const onPolyMouseLeave = isInertPolygonMode
 											? undefined
 											: () => {
 													tooltipTimeoutRef.current = window.setTimeout(
@@ -451,10 +484,10 @@ const World = () => {
 														300
 													);
 												};
-										const { opacity, stroke, strokeWidth } = isPointOverlayMode
+										const { opacity, stroke, strokeWidth } = isInertPolygonMode
 											? { opacity: 1, stroke: map.pathStroke, strokeWidth: map.pathStrokeWidth }
 											: getTooltipMapDeemphasisProps(tooltip, map, id, tooltipData as FlatData);
-										const binPaint = isPointOverlayMode
+										const binPaint = isInertPolygonMode
 											? { fill: shapeFill, stroke, strokeWidth, opacity }
 											: valueScale.getPaint(properties[mapCategory], {
 													stroke,
@@ -473,14 +506,14 @@ const World = () => {
 												strokeOpacity={
 													customShapeStyles.strokeOpacity ?? binPaint.strokeOpacity
 												}
-												tabIndex={isPointOverlayMode ? -1 : 0}
+												tabIndex={isInertPolygonMode ? -1 : 0}
 												style={{
-													pointerEvents: isPointOverlayMode
+													pointerEvents: isInertPolygonMode
 														? 'none'
 														: wpEditorFunctions?.shapes && 'all',
 												}}
 												onClick={(event: React.MouseEvent) => {
-													if (!isPointOverlayMode && wpEditorFunctions?.shapes?.onClick) {
+													if (!isInertPolygonMode && wpEditorFunctions?.shapes?.onClick) {
 														wpEditorFunctions.shapes.onClick(
 															dataPoint,
 															mapCategory,
@@ -537,10 +570,10 @@ const World = () => {
 												const isDark =
 													window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 												const bubbleGroup = getBubbleGroup(bubbleGroups, properties);
-												const contrastSrc = isBubbleMode
+												const contrastSrc = isGroupedSymbolMode
 													? bubbleGroups.groupFill(bubbleGroup ?? '')
 													: fill;
-												const labelSeriesKey = isBubbleMode
+												const labelSeriesKey = isGroupedSymbolMode
 													? (bubbleGroup ?? '')
 													: String(valueScale.styleKey(properties[mapCategory]) ?? '');
 												const bareHex =
@@ -591,6 +624,24 @@ const World = () => {
 													showTooltip={showTooltip}
 													hideTooltip={hideTooltip}
 													tooltipTimeoutRef={tooltipTimeoutRef}
+													getName={(feature) => feature.properties?.name}
+												/>
+											)}
+											{isSpikeMode && (
+												<MapSpikeLayer
+													features={features}
+													category={mapCategory}
+													spikeHeightScale={spikeHeightScale}
+													fill={colors[0]}
+													groups={bubbleGroups}
+													patternScope={patternScope}
+													seriesStyles={seriesStyles}
+													spikeConfig={map.spike}
+													svgRef={svgRef}
+													showTooltip={showTooltip}
+													hideTooltip={hideTooltip}
+													tooltipTimeoutRef={tooltipTimeoutRef}
+													tooltipOffset={[padding.left, padding.top + spikeTopInset]}
 													getName={(feature) => feature.properties?.name}
 												/>
 											)}
@@ -694,7 +745,7 @@ const World = () => {
 							</div>
 						</>
 					)}
-					{legend.active && !isPointOverlayMode && (
+					{legend.active && !isInertPolygonMode && (
 						<StyledLegend
 							legend={legend}
 							layoutWidth={width}
@@ -730,6 +781,27 @@ const World = () => {
 								refValues={legend.bubbleLegend?.refValues}
 								fillMode={legend.bubbleLegend?.fill}
 								layout={legend.bubbleLegend?.layout}
+								fontSize={legend.fontSize}
+							/>
+						</StyledLegend>
+					)}
+					{legend.active && isSpikeMode && (
+						<StyledLegend
+							legend={legend}
+							layoutWidth={width}
+							layoutHeight={height}
+							chartWidth={chartWidth}
+							chartHeight={chartHeight}
+						>
+							<MapSpikeLegend
+								spikeHeightScale={spikeHeightScale}
+								maxDataValue={map.spike?.maxValue ?? spikeMaxDataValue}
+								fill={colors[0]}
+								width={map.spike?.width}
+								stroke={map.spike?.stroke}
+								strokeWidth={map.spike?.strokeWidth}
+								opacity={map.spike?.opacity}
+								refValues={legend.spikeLegend?.refValues}
 								fontSize={legend.fontSize}
 							/>
 						</StyledLegend>

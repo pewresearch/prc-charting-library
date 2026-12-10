@@ -9,3 +9,7 @@ export type { MapBubbleLegendProps } from './MapBubbleLegend';
 export type { BubbleConfig, BubbleFeatureEntry, MapBubbleLayerProps } from './MapBubbleLayer';
 export { default as World } from './World';
 export { default as WorldOrthographic } from './WorldOrthographic';
+export { default as MapSpikeLayer } from './MapSpikeLayer';
+export { default as MapSpikeLegend } from './MapSpikeLegend';
+export type { MapSpikeLegendProps } from './MapSpikeLegend';
+export type { MapSpikeLayerProps, SpikeConfig } from './MapSpikeLayer';

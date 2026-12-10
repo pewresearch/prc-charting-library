@@ -38,8 +38,6 @@ import {
 import { DraggableLabel } from '../../labels';
 
 // Visx
-import { AlbersUsa } from '@visx/geo';
-import { geoCentroid } from '@visx/vendor/d3-geo';
 import { scaleSqrt } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
 import { EventType } from '@visx/event/lib/types';
@@ -49,6 +47,11 @@ import { Group } from '@visx/group';
 import styled from '@emotion/styled';
 import MapBubbleLayer, { getBubbleGroup, getBubbleGroups } from './MapBubbleLayer';
 import MapBubbleLegend from './MapBubbleLegend';
+import MapSpikeLayer from './MapSpikeLayer';
+import MapSpikeLegend from './MapSpikeLegend';
+import { getSpikeHeightScale } from './spikeGeometry';
+import { indexRowsByKey } from './indexRowsByKey';
+import CachedAlbersUsa from './CachedAlbersUsa';
 
 const loadCbsaTopology = createTopologyLoader(() => import('../../data/maps/usa-cbsa/topology.json'));
 const loadUsaTopology = createTopologyLoader(() => import('../../data/maps/usa/topology.json'));
@@ -124,12 +127,9 @@ const AlbersUSACBSA = () => {
 	// Merge data rows into CBSA features.
 	// Accepts: d.CBSA, d.cbsa, d.GEOID, d.geoid, or d.x (the independent-variable column).
 	const mergedData = useMemo(() => {
+		const rowsById = indexRowsByKey(flattenedData, ['CBSA', 'cbsa', 'GEOID', 'geoid', 'x'], String);
 		return usCBSAs.map((cbsa) => {
-			const cbsaId = cbsa.id?.toString();
-			const cbsaData = flattenedData.find((d: any) => {
-				const candidates = [d.CBSA, d.cbsa, d.GEOID, d.geoid, d.x];
-				return candidates.some((v) => v?.toString() === cbsaId);
-			});
+			const cbsaData = rowsById.get(cbsa.id?.toString());
 			return {
 				...cbsa,
 				properties: {
@@ -155,19 +155,24 @@ const AlbersUSACBSA = () => {
 	const centerY = innerHeight / 2 + padding.top;
 
 	const isBubbleMode = dataRender.mapStyle === 'bubble';
+	const isSpikeMode = dataRender.mapStyle === 'spike';
+	const isSymbolMode = isBubbleMode || isSpikeMode;
+	const spikeTopInset = isSpikeMode ? (map.spike?.maxHeight ?? 60) : 0;
 	const category = dataRender.categories[0];
 
 	const maxDataValue = useMemo(() => {
-		if (!isBubbleMode) return 0;
+		if (!isSymbolMode) return 0;
 		return Math.max(
 			0,
 			...flattenedData.map((d: FlatData) => {
 				const v = d[category];
 				const n = typeof v === 'number' ? v : parseFloat(v as string);
-				return isNaN(n) ? 0 : Math.abs(n);
+				if (isNaN(n)) return 0;
+				// Spikes draw positive values only, so negatives must not set the scale.
+				return isSpikeMode ? Math.max(0, n) : Math.abs(n);
 			})
 		);
-	}, [isBubbleMode, flattenedData, category]);
+	}, [isSymbolMode, isSpikeMode, flattenedData, category]);
 
 	const bubbleRadiusScale = useMemo(
 		() =>
@@ -175,17 +180,26 @@ const AlbersUSACBSA = () => {
 		[maxDataValue, map.bubble?.minRadius, map.bubble?.maxRadius]
 	);
 
+	const spikeHeightScale = useMemo(
+		() =>
+			getSpikeHeightScale({
+				maxValue: map.spike?.maxValue ?? maxDataValue,
+				maxHeight: map.spike?.maxHeight ?? 60,
+			}),
+		[maxDataValue, map.spike?.maxValue, map.spike?.maxHeight]
+	);
+
 	const bubbleGroups = useMemo(
 		() =>
 			getBubbleGroups({
-				groupBy: isBubbleMode ? dataRender.groupBreaksCategory : undefined,
+				groupBy: isSymbolMode ? dataRender.groupBreaksCategory : undefined,
 				category,
 				groupOrder: dataRender.groupBreaksCategoryValues,
 				data: flattenedData,
 				colors,
 			}),
 		[
-			isBubbleMode,
+			isSymbolMode,
 			dataRender.groupBreaksCategory,
 			category,
 			dataRender.groupBreaksCategoryValues,
@@ -241,14 +255,14 @@ const AlbersUSACBSA = () => {
 					seriesStyles={seriesStyles}
 					resolveFill={(name) =>
 						seriesStyles?.[name]?.fill ??
-						(isBubbleMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
+						(isSymbolMode ? bubbleGroups.groupFill(name) : valueScale.keyFill(name))
 					}
 				/>
-				<Group role="presentation" top={padding.top} left={padding.left}>
+				<Group role="presentation" top={padding.top + spikeTopInset} left={padding.left}>
 					{/* State outlines — provides the full US context since CBSAs don't cover rural areas */}
-					<AlbersUsa<FeatureShape>
+					<CachedAlbersUsa<FeatureShape>
 						data={usStates}
-						fitSize={[[innerWidth, innerHeight], statesGeojson]}
+						fitSize={[[innerWidth, Math.max(0, innerHeight - spikeTopInset)], statesGeojson]}
 						translate={[centerX, centerY]}
 					>
 						{({ features }) =>
@@ -265,28 +279,27 @@ const AlbersUSACBSA = () => {
 								);
 							})
 						}
-					</AlbersUsa>
+					</CachedAlbersUsa>
 
 					{/* CBSA pass: featureMeta → polygonLayer → MapBubbleLayer → labelLayer */}
-					<AlbersUsa<FeatureShape>
+					<CachedAlbersUsa<FeatureShape>
 						data={mergedData}
-						fitSize={[[innerWidth, innerHeight], statesGeojson]}
+						fitSize={[[innerWidth, Math.max(0, innerHeight - spikeTopInset)], statesGeojson]}
 						translate={[centerX, centerY]}
 					>
 						{({ features }) => {
 							// Shared per-feature calculations reused by polygon + label layers.
-							const featureMeta = features.map(({ feature, path, projection }, i) => {
-								const coords: [number, number] | null = projection(geoCentroid(feature));
+							const featureMeta = features.map(({ feature, path, coords }, i) => {
 								const { id, properties } = feature;
 								if (!coords || !id) return null;
 								const hasData = hasCategoryValue(properties, category);
-								const fill = isBubbleMode
+								const fill = isSymbolMode
 									? map.pathBackgroundFill
 									: valueScale.getFill(properties?.[category]);
 								const shapeIdentifier = properties.x || properties.name || id;
 								const shapeKey = generateElementKey(shapeIdentifier, category, null);
 								const customShapeStyles =
-									isBubbleMode || !hasData ? {} : shapes?.customStyles?.[shapeKey] || {};
+									isSymbolMode || !hasData ? {} : shapes?.customStyles?.[shapeKey] || {};
 								const shapeFill = customShapeStyles.fill || fill;
 								return {
 									feature,
@@ -310,7 +323,7 @@ const AlbersUSACBSA = () => {
 								if (!meta) return null;
 								const { path, id, properties, hasData, fill, customShapeStyles, i } = meta;
 
-								if (isBubbleMode || !hasData) {
+								if (isSymbolMode || !hasData) {
 									return (
 										<path
 											key={`cbsa-bg-${i}`}
@@ -412,10 +425,10 @@ const AlbersUSACBSA = () => {
 											x: properties.x || properties.name || id,
 										};
 										const bubbleGroup = getBubbleGroup(bubbleGroups, properties);
-										const contrastSrc = isBubbleMode
+										const contrastSrc = isSymbolMode
 											? bubbleGroups.groupFill(bubbleGroup ?? '')
 											: shapeFill;
-										const labelSeriesKey = isBubbleMode
+										const labelSeriesKey = isSymbolMode
 											? (bubbleGroup ?? '')
 											: String(valueScale.styleKey(properties[category]) ?? '');
 										return (
@@ -468,11 +481,29 @@ const AlbersUSACBSA = () => {
 											getName={(feature) => feature.properties?.name}
 										/>
 									)}
+									{isSpikeMode && (
+										<MapSpikeLayer
+											features={features}
+											category={category}
+											spikeHeightScale={spikeHeightScale}
+											fill={colors[0]}
+											groups={bubbleGroups}
+											patternScope={patternScope}
+											seriesStyles={seriesStyles}
+											spikeConfig={map.spike}
+											tooltipOffset={[padding.left, padding.top + spikeTopInset]}
+											svgRef={svgRef}
+											showTooltip={showTooltip}
+											hideTooltip={hideTooltip}
+											tooltipTimeoutRef={tooltipTimeoutRef}
+											getName={(feature) => feature.properties?.name}
+										/>
+									)}
 									{labelLayer}
 								</>
 							);
 						}}
-					</AlbersUsa>
+					</CachedAlbersUsa>
 				</Group>
 				{annotationsVisible && (
 					<AnnotationsLayer
@@ -493,7 +524,7 @@ const AlbersUSACBSA = () => {
 					/>
 				)}
 			</svg>
-			{legend.active && !isBubbleMode && (
+			{legend.active && !isSymbolMode && (
 				<StyledLegend
 					legend={legend}
 					layoutWidth={width}
@@ -529,6 +560,27 @@ const AlbersUSACBSA = () => {
 						refValues={legend.bubbleLegend?.refValues}
 						fillMode={legend.bubbleLegend?.fill}
 						layout={legend.bubbleLegend?.layout}
+						fontSize={legend.fontSize}
+					/>
+				</StyledLegend>
+			)}
+			{legend.active && isSpikeMode && (
+				<StyledLegend
+					legend={legend}
+					layoutWidth={width}
+					layoutHeight={height}
+					chartWidth={chartWidth}
+					chartHeight={chartHeight}
+				>
+					<MapSpikeLegend
+						spikeHeightScale={spikeHeightScale}
+						maxDataValue={map.spike?.maxValue ?? maxDataValue}
+						fill={colors[0]}
+						width={map.spike?.width}
+						stroke={map.spike?.stroke}
+						strokeWidth={map.spike?.strokeWidth}
+						opacity={map.spike?.opacity}
+						refValues={legend.spikeLegend?.refValues}
 						fontSize={legend.fontSize}
 					/>
 				</StyledLegend>
