@@ -1,4 +1,7 @@
-import { getGroupColorDomain } from '../../../prc-shared/includes/scripts/src/@prc/charting-utilities/compute/groupColorDomain';
+import {
+	getGroupColorDomain,
+	getGroupLegendDomain,
+} from '../../../prc-shared/includes/scripts/src/@prc/charting-utilities/compute/groupColorDomain';
 
 const scatterGroups = [
 	{ Grouping: 'North America' },
@@ -45,7 +48,7 @@ describe('getGroupColorDomain', () => {
 		]);
 	});
 
-	it('prefers a matching legend order over first-seen order', () => {
+	it('ignores legendCategories so legend order does not shift palette slots', () => {
 		expect(
 			getGroupColorDomain(scatterGroups, 'Grouping', {
 				legendCategories: [
@@ -56,21 +59,6 @@ describe('getGroupColorDomain', () => {
 					'North America',
 					'Sub-Saharan Africa',
 				],
-			})
-		).toEqual([
-			'Asia-Pacific',
-			'Europe',
-			'Latin America-Carribean',
-			'Middle East-North Africa',
-			'North America',
-			'Sub-Saharan Africa',
-		]);
-	});
-
-	it('ignores a legend order that does not match the current groups', () => {
-		expect(
-			getGroupColorDomain(scatterGroups, 'Grouping', {
-				legendCategories: ['North America', 'Europe'],
 			})
 		).toEqual([
 			'North America',
@@ -85,5 +73,52 @@ describe('getGroupColorDomain', () => {
 	it('returns an empty domain when the group key is missing', () => {
 		expect(getGroupColorDomain(scatterGroups, '')).toEqual([]);
 		expect(getGroupColorDomain(scatterGroups, null)).toEqual([]);
+	});
+});
+
+describe('getGroupLegendDomain', () => {
+	const groupDomain = [
+		'North America',
+		'Europe',
+		'Asia-Pacific',
+		'Middle East-North Africa',
+		'Sub-Saharan Africa',
+		'Latin America-Carribean',
+	];
+
+	it('follows a saved legend order without changing the color domain', () => {
+		expect(
+			getGroupLegendDomain(groupDomain, [
+				'Asia-Pacific',
+				'Europe',
+				'Latin America-Carribean',
+				'Middle East-North Africa',
+				'North America',
+				'Sub-Saharan Africa',
+			])
+		).toEqual([
+			'Asia-Pacific',
+			'Europe',
+			'Latin America-Carribean',
+			'Middle East-North Africa',
+			'North America',
+			'Sub-Saharan Africa',
+		]);
+	});
+
+	it('appends any missing groups and drops stale legend entries', () => {
+		expect(getGroupLegendDomain(groupDomain, ['Stale', 'Europe', 'North America'])).toEqual([
+			'Europe',
+			'North America',
+			'Asia-Pacific',
+			'Middle East-North Africa',
+			'Sub-Saharan Africa',
+			'Latin America-Carribean',
+		]);
+	});
+
+	it('falls back to groupDomain when legendCategories is empty or completely stale', () => {
+		expect(getGroupLegendDomain(groupDomain, [])).toEqual(groupDomain);
+		expect(getGroupLegendDomain(groupDomain, ['Unknown'])).toEqual(groupDomain);
 	});
 });

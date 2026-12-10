@@ -22,6 +22,7 @@ import {
 	getCustomTooltip,
 	getFlattenedData,
 	getGroupColorDomain,
+	getGroupLegendDomain,
 	getGroupValue,
 	INERT_SERIES_MASK,
 	getLocalPoint,
@@ -207,9 +208,8 @@ const BeeSwarm = () => {
 		() =>
 			getGroupColorDomain(numericData, dataRender.groupBreaksCategory, {
 				groupOrder: dataRender.groupBreaksCategoryValues,
-				legendCategories: legend.categories,
 			}),
-		[dataRender.groupBreaksCategory, dataRender.groupBreaksCategoryValues, numericData, legend.categories]
+		[dataRender.groupBreaksCategory, dataRender.groupBreaksCategoryValues, numericData]
 	);
 
 	const colorScale = useMemo(
@@ -223,7 +223,7 @@ const BeeSwarm = () => {
 
 	const legendDomain = useMemo(() => {
 		if (dataRender.groupBreaksCategory) {
-			return groupColorDomain;
+			return getGroupLegendDomain(groupColorDomain, legend.categories);
 		}
 		if (legend.categories.length > 0) {
 			return legend.categories;

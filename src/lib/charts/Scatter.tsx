@@ -17,6 +17,7 @@ import {
 	getLocalPoint,
 	getSharedProps,
 	getGroupColorDomain,
+	getGroupLegendDomain,
 	newDateByFormat,
 	getLabelFill,
 	useRegressionLine,
@@ -223,15 +224,14 @@ const Scatter = () => {
 
 	// When groupBreaksCategory is set, unique values of that column drive color grouping.
 	// This works for point-based charts (scatter, bee-swarm, bubble) where there are no
-	// visual break lines — color is the sole grouping cue. Domain order must match
-	// ColorSorter / legend labels (first-seen, group order, then legend) — not A–Z.
+	// visual break lines — color is the sole grouping cue. Domain order follows group
+	// order / first-seen order (not legend order, and not A–Z).
 	const groupColorDomain = useMemo(
 		() =>
 			getGroupColorDomain(flattenedData, dataRender.groupBreaksCategory, {
 				groupOrder: dataRender.groupBreaksCategoryValues,
-				legendCategories: legend.categories,
 			}),
-		[dataRender.groupBreaksCategory, dataRender.groupBreaksCategoryValues, flattenedData, legend.categories]
+		[dataRender.groupBreaksCategory, dataRender.groupBreaksCategoryValues, flattenedData]
 	);
 
 	const colorScale = useMemo(
@@ -272,7 +272,7 @@ const Scatter = () => {
 	// and legend swatches stay aligned.
 	const legendDomain = useMemo(() => {
 		if (dataRender.groupBreaksCategory) {
-			return groupColorDomain;
+			return getGroupLegendDomain(groupColorDomain, legend.categories);
 		}
 		if (legend.categories.length > 0) return legend.categories;
 		return colorScale.domain();
