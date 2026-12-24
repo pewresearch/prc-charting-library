@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { svgUserPointToViewport, Tooltip as BaseTooltipType } from '@prc/charting-utilities';
+import { useAnnounceFocusedTooltip } from './announceTooltip';
 
 type TooltipProps = {
 	tooltip: BaseTooltipType;
@@ -146,6 +147,7 @@ export const StyledTooltip = ({
 				: { width: offsetWidth, height: offsetHeight }
 		);
 	}, [children, isMobile]);
+	useAnnounceFocusedTooltip(tooltipRef);
 
 	const sharedStyle = {
 		pointerEvents: 'none' as const,
@@ -250,6 +252,7 @@ export const StyledTooltip = ({
 
 	const tooltipElement = (
 		<div
+			ref={tooltipRef}
 			className="tooltip in-portal desktop"
 			style={{
 				...sharedStyle,

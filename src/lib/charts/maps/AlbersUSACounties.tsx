@@ -218,7 +218,7 @@ const AlbersUSACounties = () => {
 	const { ariaProps, legendProps, tooltipVisible, labelProps, annotationsVisible } = useMemo(
 		() =>
 			getSharedProps({
-				chartType: 'A map of the United State’s counties',
+				chartType: 'A county map of the United States',
 				config,
 				data: flattenedData,
 				size,

@@ -29,6 +29,7 @@ export {
 	getPositioningScale,
 	getRowDisplayText,
 	getThresholdLegendLabels,
+	isAuthoredAlt,
 	isHatchingPattern,
 	MAP_REGION_PRESETS,
 	patternFromEditorOption,

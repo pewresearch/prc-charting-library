@@ -303,7 +303,7 @@ const TreemapChart = () => {
 	const { ariaProps, legendProps, tooltipVisible, labelProps, annotationsVisible } = useMemo(
 		() =>
 			getSharedProps({
-				chartType: 'treemap',
+				chartType: 'treemap chart',
 				config,
 				data: flattenedData,
 				size,

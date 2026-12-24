@@ -62,6 +62,7 @@ import type { Interpolation, SpringValue } from '@react-spring/web';
 import useAnimationConfig from './useAnimationConfig';
 import useTransitionTiming from './useTransitionTiming';
 import usePaintServerFill from './usePaintServerFill';
+import { useSvgTabIndex } from './useSvgTabIndex';
 
 /** A position channel that may be a plain number or a react-spring value. */
 type MaybeAnimated = number | SpringValue<number> | Interpolation<number, number>;
@@ -88,7 +89,7 @@ export interface AnimatedCircleProps extends Omit<SVGProps<SVGCircleElement>, 'c
 }
 
 const AnimatedCircle = forwardRef<SVGCircleElement, AnimatedCircleProps>(
-	({ cx, cy, r, fill, opacity, fillOpacity, className, entranceDelay = 0, entranceDuration, ...rest }, ref) => {
+	({ cx, cy, r, fill, opacity, fillOpacity, className, entranceDelay = 0, entranceDuration, tabIndex, ...rest }, ref) => {
 		// Entrance type (pop/fade) still comes from the raw config; phased
 		// delays/durations for label choreography come from `useTransitionTiming`.
 		const { initial: entranceSection, update: updateSection } = useAnimationConfig('circle');
@@ -196,9 +197,11 @@ const AnimatedCircle = forwardRef<SVGCircleElement, AnimatedCircleProps>(
 		const animatedCx = useDirectPaint ? numericCx : springs.cx;
 		const animatedCy = useDirectPaint ? numericCy : springs.cy;
 
+		const tabIndexRef = useSvgTabIndex(ref, tabIndex);
+
 		return (
 			<animated.circle
-				ref={ref}
+				ref={tabIndexRef}
 				{...rest}
 				className={composedClassName}
 				cx={positionControlled ? cx : animatedCx}

@@ -53,6 +53,7 @@ import { useSpring, animated } from '@react-spring/web';
 
 import useTransitionTiming from './useTransitionTiming';
 import usePaintServerFill from './usePaintServerFill';
+import { useSvgTabIndex } from './useSvgTabIndex';
 
 export interface AnimatedBarProps extends Omit<SVGProps<SVGRectElement>, 'x' | 'y' | 'width' | 'height' | 'ref'> {
 	x: number;
@@ -72,7 +73,7 @@ export interface AnimatedBarProps extends Omit<SVGProps<SVGRectElement>, 'x' | '
 
 const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 	(
-		{ x, y, width, height, fill, opacity, fillOpacity, orientation = 'vertical', baseline, className, ...rest },
+		{ x, y, width, height, fill, opacity, fillOpacity, orientation = 'vertical', baseline, className, tabIndex, ...rest },
 		ref
 	) => {
 		// `initial` drives the entrance (grow-from-baseline) on first mount;
@@ -139,9 +140,11 @@ const AnimatedBar = forwardRef<SVGRectElement, AnimatedBarProps>(
 
 		const composedClassName = className ? `visx-bar ${className}` : 'visx-bar';
 
+		const tabIndexRef = useSvgTabIndex(ref, tabIndex);
+
 		return (
 			<animated.rect
-				ref={ref}
+				ref={tabIndexRef}
 				{...rest}
 				className={composedClassName}
 				x={springs.x}

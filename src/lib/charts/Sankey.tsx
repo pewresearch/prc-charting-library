@@ -326,7 +326,7 @@ const SankeyChart = () => {
 	const { ariaProps, legendProps, tooltipVisible, annotationsVisible } = useMemo(
 		() =>
 			getSharedProps({
-				chartType: 'sankey',
+				chartType: 'sankey diagram',
 				config,
 				data: flattenedData,
 				size,

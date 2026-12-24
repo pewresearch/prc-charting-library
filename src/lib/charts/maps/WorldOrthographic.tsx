@@ -44,6 +44,7 @@ import {
 	createTopologyLoader,
 	getTooltipMapDeemphasisProps,
 	createValueColorScale,
+	useColorScheme,
 	releasePointerCaptureSafely,
 } from '@prc/charting-utilities';
 import {
@@ -370,6 +371,7 @@ const WorldOrthographic = () => {
 	const showGraticule = map.globe?.showGraticule ?? true;
 	const graticuleStroke = map.globe?.graticuleStroke ?? 'light-dark(#cdd8de, #2f4250)';
 	const prefersReducedMotion = usePrefersReducedMotion();
+	const isDark = useColorScheme() === 'dark';
 	const spinFromConfig = autoSpin && !prefersReducedMotion;
 
 	const seededRotation = useMemo<[number, number, number]>(
@@ -782,7 +784,6 @@ const WorldOrthographic = () => {
 												...properties,
 												x: properties.x || properties.name,
 											};
-											const isDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 											const bareHex =
 												(isDark
 													? fill.match(/light-dark\([^,]+,\s*([^)]+)\)/)?.[1]

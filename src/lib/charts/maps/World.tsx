@@ -38,6 +38,7 @@ import {
 	createTopologyLoader,
 	getTooltipMapDeemphasisProps,
 	createValueColorScale,
+	useColorScheme,
 } from '@prc/charting-utilities';
 import { DraggableLabel } from '../../labels';
 import type { Size, FlatData, FeatureShape, TableData } from '@prc/charting-utilities';
@@ -148,6 +149,7 @@ const World = () => {
 	const { height, width, parentClass, padding } = layout;
 	const svgRef = useRef<SVGSVGElement | null>(null);
 	const size: Size = useSize(parentClass, svgRef as RefObject<SVGSVGElement>);
+	const isDark = useColorScheme() === 'dark';
 
 	const { chartWidth, chartHeight, innerWidth, innerHeight, overflow } = getChartDimensions(size, layout);
 
@@ -567,8 +569,6 @@ const World = () => {
 													...properties,
 													x: properties.x || properties.name,
 												};
-												const isDark =
-													window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 												const bubbleGroup = getBubbleGroup(bubbleGroups, properties);
 												const contrastSrc = isGroupedSymbolMode
 													? bubbleGroups.groupFill(bubbleGroup ?? '')

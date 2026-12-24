@@ -214,7 +214,7 @@ const Marimekko = () => {
 	} = useMemo(
 		() =>
 			getSharedProps({
-				chartType: 'marimekko',
+				chartType: 'marimekko chart',
 				config,
 				data: flattenedData,
 				size,
